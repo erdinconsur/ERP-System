@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using ErpApi.Data;
 using ErpApi.DTOs.Product;
+using ErpApi.DTOs.Common;
 using ErpApi.Models;
 
 namespace ErpApi.Controllers;
@@ -18,10 +19,34 @@ public class ProductsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<ProductDto>>> GetProducts()
+    public async Task<ActionResult<PagedResult<ProductDto>>> GetProducts([FromQuery] ProductQueryParameters queryParams)
     {
-        var products = await _context.Products
+        var query = _context.Products
             .Include(p => p.Category)
+            .AsQueryable();
+
+        // 1. Arama (Search) - Ürün adı veya SKU içinde arama
+        var searchTerm = queryParams.Search;
+        if (!string.IsNullOrWhiteSpace(searchTerm))
+        {
+            var lowerSearchTerm = searchTerm.Trim().ToLower();
+            query = query.Where(p => p.Name!.ToLower().Contains(lowerSearchTerm) || p.Sku!.ToLower().Contains(lowerSearchTerm));
+        }
+
+        // 2. Filtreleme (Filtering) - Belirli bir kategoriye göre süzme
+        if (queryParams.CategoryId.HasValue)
+        {
+            query = query.Where(p => p.CategoryId == queryParams.CategoryId.Value);
+        }
+
+        // Toplam kayıt sayısı (Sayfalama hesaplamaları için)
+        var totalCount = await query.CountAsync();
+
+        // 3. Sıralama ve Sayfalama
+        var products = await query
+            .OrderBy(p => p.Id)
+            .Skip((queryParams.PageNumber - 1) * queryParams.PageSize)
+            .Take(queryParams.PageSize)
             .Select(p => new ProductDto
             {
                 Id = p.Id,
@@ -39,7 +64,15 @@ public class ProductsController : ControllerBase
             })
             .ToListAsync();
 
-        return Ok(products);
+        var result = new PagedResult<ProductDto>
+        {
+            Items = products,
+            TotalCount = totalCount,
+            PageNumber = queryParams.PageNumber,
+            PageSize = queryParams.PageSize
+        };
+
+        return Ok(result);
     }
 
     [HttpGet("{id}")]
@@ -82,10 +115,10 @@ public class ProductsController : ControllerBase
             PurchasePrice = createDto.PurchasePrice,
             MinStockLevel = createDto.MinStockLevel,
             Unit = createDto.Unit,
-            IsActive = createDto.IsActive ?? true,
+            IsActive = createDto.IsActive,
             CategoryId = createDto.CategoryId,
             CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow // <-- Güncellenme tarihi eklendi
+            UpdatedAt = DateTime.UtcNow
         };
 
         _context.Products.Add(product);
