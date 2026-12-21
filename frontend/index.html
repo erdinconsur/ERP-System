@@ -1,0 +1,3090 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ERP System</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: #0f172a;
+            color: #f8fafc;
+        }
+
+        .container {
+            max-width: 1180px;
+            margin: 40px auto;
+            padding: 0 16px;
+        }
+
+        .card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        h1, h2, h3 {
+            margin-top: 0;
+        }
+
+        .row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .kpi-card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 16px 18px;
+        }
+
+        .kpi-label {
+            font-size: 12px;
+            color: #94a3b8;
+            margin-bottom: 6px;
+        }
+
+        .kpi-value {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .kpi-critical {
+            border-color: #ef4444;
+        }
+
+            .kpi-critical .kpi-value {
+                color: #fca5a5;
+            }
+
+        .kpi-overstock {
+            border-color: #d97706;
+        }
+
+            .kpi-overstock .kpi-value {
+                color: #fcd34d;
+            }
+
+        .kpi-openpo .kpi-value {
+            color: #60a5fa;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        label {
+            font-size: 13px;
+            color: #cbd5e1;
+        }
+
+        input, select {
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid #475569;
+            background: #0f172a;
+            color: #f8fafc;
+            font-size: 14px;
+        }
+
+        .checkbox-field {
+            flex-direction: row;
+            align-items: center;
+            padding-top: 22px;
+        }
+
+            .checkbox-field input {
+                width: 16px;
+                height: 16px;
+            }
+
+        button {
+            padding: 10px 16px;
+            border-radius: 8px;
+            border: none;
+            background: #2563eb;
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+            button:hover:not(:disabled) {
+                background: #1d4ed8;
+            }
+
+            button:disabled {
+                opacity: 0.45;
+                cursor: not-allowed;
+            }
+
+            button.secondary {
+                background: #475569;
+            }
+
+                button.secondary:hover:not(:disabled) {
+                    background: #334155;
+                }
+
+            button.success {
+                background: #16a34a;
+            }
+
+                button.success:hover:not(:disabled) {
+                    background: #15803d;
+                }
+
+            button.danger {
+                background: #dc2626;
+            }
+
+                button.danger:hover:not(:disabled) {
+                    background: #b91c1c;
+                }
+
+            button.sm {
+                padding: 6px 10px;
+                font-size: 12px;
+            }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            background: #1e293b;
+            border: 1px solid #334155;
+            color: #cbd5e1;
+        }
+
+            .tab-btn.active {
+                background: #2563eb;
+                border-color: #2563eb;
+                color: #fff;
+            }
+
+        .badge {
+            background: #1d4ed8;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            margin-left: 6px;
+        }
+
+        .stock-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            margin-right: 4px;
+        }
+
+        .badge-critical {
+            background: rgba(239, 68, 68, 0.18);
+            color: #fca5a5;
+            border: 1px solid #ef4444;
+        }
+
+        .badge-overstock {
+            background: rgba(217, 119, 6, 0.22);
+            color: #fcd34d;
+            border: 1px solid #d97706;
+        }
+
+        .badge-normal {
+            background: rgba(74, 222, 128, 0.14);
+            color: #4ade80;
+            border: 1px solid #16a34a;
+        }
+
+        .status-active, .status-shipped, .status-received {
+            color: #4ade80;
+            font-weight: 600;
+        }
+
+        .status-passive, .status-cancelled {
+            color: #f87171;
+            font-weight: 600;
+        }
+
+        .status-draft {
+            color: #94a3b8;
+            font-weight: 600;
+        }
+
+        .status-approved, .status-ordered {
+            color: #60a5fa;
+            font-weight: 600;
+        }
+
+        .stock-summary {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .stock-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #60a5fa;
+        }
+
+        .order-line-box {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+
+        .warning-box {
+            border: 1px solid #d97706;
+            background: #451a03;
+            color: #fde68a;
+            padding: 12px 16px;
+            margin-top: 12px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .error {
+            color: #f87171;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        .success {
+            color: #4ade80;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 10px;
+            border-bottom: 1px solid #334155;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        th {
+            color: #94a3b8;
+        }
+
+        .actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .pagination-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 16px;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-size: 14px;
+            color: #cbd5e1;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- GİRİŞ EKRANI -->
+        <div id="loginBox" class="card">
+            <h2>ERP System - Giriş</h2>
+            <div class="row">
+                <input id="username" type="text" placeholder="Kullanıcı adı" value="admin" />
+                <input id="password" type="password" placeholder="Şifre" value="sifre123" />
+                <button onclick="login()">Giriş Yap</button>
+            </div>
+            <div id="loginError" class="error"></div>
+        </div>
+
+        <!-- ANA PANEL -->
+        <div id="appBox" class="hidden">
+            <div class="topbar">
+                <div>
+                    <strong id="userInfo"></strong>
+                    <span id="roleBadge" class="badge"></span>
+                </div>
+                <div class="row">
+                    <button class="secondary sm" onclick="loadInventoryAlerts()">Özetleri Yenile</button>
+                    <button class="danger" onclick="logout()">Çıkış Yap</button>
+                </div>
+            </div>
+
+            <!-- STOK & LİKİDİTE ÖZET KARTLARI -->
+            <div class="kpi-grid">
+                <div class="kpi-card kpi-critical">
+                    <div class="kpi-label">Kritik Stok (Min Eşik Altı)</div>
+                    <div class="kpi-value" id="kpiCriticalCount">0</div>
+                </div>
+                <div class="kpi-card kpi-overstock">
+                    <div class="kpi-label">Fazla Stok (Max Eşik Üstü)</div>
+                    <div class="kpi-value" id="kpiOverstockCount">0</div>
+                </div>
+                <div class="kpi-card kpi-openpo">
+                    <div class="kpi-label">Açık Satın Alma Tutarı</div>
+                    <div class="kpi-value" id="kpiOpenPurchaseAmount">0 ₺</div>
+                </div>
+            </div>
+
+            <!-- MODÜL SEKMELERİ -->
+            <div class="nav-tabs">
+                <button id="tabBtnProducts" class="tab-btn active" onclick="switchTab('products')">Ürünler & Stok</button>
+                <button id="tabBtnCustomers" class="tab-btn" onclick="switchTab('customers')">Müşteriler</button>
+                <button id="tabBtnSuppliers" class="tab-btn" onclick="switchTab('suppliers')">Tedarikçiler</button>
+                <button id="tabBtnSalesOrders" class="tab-btn" onclick="switchTab('salesOrders')">Satış Siparişleri</button>
+                <button id="tabBtnPurchaseOrders" class="tab-btn" onclick="switchTab('purchaseOrders')">Satın Alma Siparişleri</button>
+            </div>
+
+            <!-- ==================== ÜRÜNLER VE STOK SEKMESİ ==================== -->
+            <div id="tabProducts">
+                <div class="card">
+                    <h2 id="formTitle">Yeni Ürün Ekle</h2>
+                    <form id="productForm" onsubmit="saveProduct(event)">
+                        <input type="hidden" id="productId" />
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="productName">Ürün Adı *</label>
+                                <input id="productName" type="text" maxlength="100" required placeholder="Örn: Laptop" />
+                            </div>
+                            <div class="field">
+                                <label for="productSku">SKU *</label>
+                                <input id="productSku" type="text" required placeholder="Örn: LPT-001" />
+                            </div>
+                            <div class="field">
+                                <label for="productCategory">Kategori *</label>
+                                <select id="productCategory" required>
+                                    <option value="">Kategori seçiniz...</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="productUnit">Birim *</label>
+                                <input id="productUnit" type="text" required placeholder="Örn: adet" value="adet" />
+                            </div>
+                            <div class="field">
+                                <label for="purchasePrice">Alış Fiyatı (₺) *</label>
+                                <input id="purchasePrice" type="number" step="1" min="0" required value="0" />
+                            </div>
+                            <div class="field">
+                                <label for="salePrice">Satış Fiyatı (₺) *</label>
+                                <input id="salePrice" type="number" step="1" min="1" required value="1" />
+                            </div>
+                            <div class="field">
+                                <label for="minStockLevel">Min. Stok Seviyesi *</label>
+                                <input id="minStockLevel" type="number" step="1" min="0" required value="0" />
+                            </div>
+                            <div class="field">
+                                <label for="maxStockLevel">Maks. Stok Seviyesi</label>
+                                <input id="maxStockLevel" type="number" step="1" min="0" placeholder="Opsiyonel" />
+                            </div>
+                            <div class="field checkbox-field">
+                                <input id="isActive" type="checkbox" checked />
+                                <label for="isActive">Aktif Ürün</label>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <button type="submit" id="submitBtn">Kaydet</button>
+                            <button type="button" id="cancelEditBtn" class="secondary hidden" onclick="resetForm()">İptal</button>
+                        </div>
+                    </form>
+                    <div id="formMessage" class="success"></div>
+                    <div id="formError" class="error"></div>
+                </div>
+
+                <div class="card">
+                    <div class="topbar">
+                        <h2>Ürünler</h2>
+                        <div class="row">
+                            <input id="searchInput" type="text" placeholder="Ad veya SKU ara..." oninput="onFilterChange()" />
+                            <select id="filterCategory" onchange="onFilterChange()">
+                                <option value="">Tüm Kategoriler</option>
+                            </select>
+                            <select id="filterStatus" onchange="onFilterChange()">
+                                <option value="all">Tüm Durumlar</option>
+                                <option value="active">Sadece Aktif</option>
+                                <option value="passive">Sadece Pasif</option>
+                            </select>
+                            <select id="filterStockAlert" onchange="onFilterChange()">
+                                <option value="all">Tüm Stoklar</option>
+                                <option value="critical">Kritik Stok</option>
+                                <option value="overstock">Fazla Stok</option>
+                            </select>
+                            <select id="pageSizeSelect" onchange="onPageSizeChange()">
+                                <option value="5">5 / sayfa</option>
+                                <option value="10" selected>10 / sayfa</option>
+                                <option value="20">20 / sayfa</option>
+                            </select>
+                            <button onclick="loadProducts()">Yenile</button>
+                        </div>
+                    </div>
+                    <div id="appError" class="error"></div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>SKU</th>
+                                    <th>Ürün Adı</th>
+                                    <th>Kategori</th>
+                                    <th>Alış</th>
+                                    <th>Satış</th>
+                                    <th>Güncel Stok</th>
+                                    <th>Min / Max</th>
+                                    <th>Eşik Durumu</th>
+                                    <th>Birim</th>
+                                    <th>Durum</th>
+                                    <th>İşlem</th>
+                                </tr>
+                            </thead>
+                            <tbody id="productsBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="pagination-bar">
+                        <div id="paginationSummary">Sayfa 1 / 1 — Toplam 0 kayıt</div>
+                        <div class="row">
+                            <button id="prevPageBtn" class="secondary sm" onclick="changePage(-1)">Önceki</button>
+                            <button id="nextPageBtn" class="secondary sm" onclick="changePage(1)">Sonraki</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="topbar">
+                        <h2>Stok Hareketleri ve Güncel Stok</h2>
+                        <button class="secondary sm" onclick="refreshStockSection()">Stok Verilerini Yenile</button>
+                    </div>
+
+                    <div class="stock-summary">
+                        <div>
+                            <div id="stockProductLabel" style="font-size: 13px; color: #94a3b8;">Ürün seçiniz</div>
+                            <div id="stockThresholdMeta" style="font-size: 12px; color: #64748b;">Min / Max eşik bilgisi bekleniyor</div>
+                        </div>
+                        <div class="row">
+                            <div id="stockAlertBadgeWrap"></div>
+                            <div class="stock-value" id="stockBalanceValue">-</div>
+                        </div>
+                    </div>
+
+                    <form id="stockMovementForm" onsubmit="saveStockMovement(event)">
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="stockProductSelect">Ürün *</label>
+                                <select id="stockProductSelect" onchange="onStockProductChange()" required>
+                                    <option value="">Ürün seçiniz...</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="movementTypeSelect">Hareket Tipi *</label>
+                                <select id="movementTypeSelect" onchange="onMovementTypeChange()" required>
+                                    <option value="PurchaseReceipt">Mal Kabul (Giriş)</option>
+                                    <option value="SaleOut">Satış Çıkışı</option>
+                                    <option value="Return">İade Girişi</option>
+                                    <option value="SaleCancel">Satış İptali (Giriş)</option>
+                                    <option value="Adjustment">Sayım / Düzeltme</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="movementQuantity">Miktar *</label>
+                                <input id="movementQuantity" type="number" step="1" required placeholder="Örn: 10" />
+                            </div>
+                            <div class="field">
+                                <label id="movementNoteLabel" for="movementNote">Not</label>
+                                <input id="movementNote" type="text" maxlength="255" placeholder="Örn: Depo mal kabul" />
+                            </div>
+                        </div>
+                        <div class="row">
+                            <button type="submit" class="success">Stok Hareketi Kaydet</button>
+                        </div>
+                    </form>
+
+                    <div id="stockMessage" class="success"></div>
+                    <div id="stockError" class="error"></div>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Ürün</th>
+                                    <th>Hareket Tipi</th>
+                                    <th>Miktar</th>
+                                    <th>Not</th>
+                                    <th>Tarih</th>
+                                </tr>
+                            </thead>
+                            <tbody id="stockMovementsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== MÜŞTERİLER SEKMESİ ==================== -->
+            <div id="tabCustomers" class="hidden">
+                <div class="card">
+                    <h2 id="customerFormTitle">Yeni Müşteri Ekle</h2>
+                    <form id="customerForm" onsubmit="saveCustomer(event)">
+                        <input type="hidden" id="customerId" />
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="customerName">Müşteri Adı / Ünvanı *</label>
+                                <input id="customerName" type="text" maxlength="200" required placeholder="Örn: ABC Teknoloji A.Ş." />
+                            </div>
+                            <div class="field">
+                                <label for="customerEmail">E-posta</label>
+                                <input id="customerEmail" type="email" maxlength="150" placeholder="Örn: info@firma.com" />
+                            </div>
+                            <div class="field">
+                                <label for="customerPhone">Telefon</label>
+                                <input id="customerPhone" type="text" maxlength="30" placeholder="Örn: 0232 555 44 33" />
+                            </div>
+                            <div class="field">
+                                <label for="customerTaxNumber">Vergi Numarası</label>
+                                <input id="customerTaxNumber" type="text" maxlength="20" placeholder="Örn: 1234567890" />
+                            </div>
+                            <div class="field">
+                                <label for="customerAddress">Adres</label>
+                                <input id="customerAddress" type="text" maxlength="500" placeholder="Örn: Bornova, İzmir" />
+                            </div>
+                            <div class="field checkbox-field">
+                                <input id="customerIsActive" type="checkbox" checked />
+                                <label for="customerIsActive">Aktif Müşteri</label>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <button type="submit" id="customerSubmitBtn">Kaydet</button>
+                            <button type="button" id="customerCancelEditBtn" class="secondary hidden" onclick="resetCustomerForm()">İptal</button>
+                        </div>
+                    </form>
+                    <div id="customerFormMessage" class="success"></div>
+                    <div id="customerFormError" class="error"></div>
+                </div>
+
+                <div class="card">
+                    <div class="topbar">
+                        <h2>Müşteriler</h2>
+                        <div class="row">
+                            <input id="customerSearchInput" type="text" placeholder="Ad, e-posta, tel, vergi no..." oninput="onCustomerFilterChange()" />
+                            <select id="customerFilterStatus" onchange="onCustomerFilterChange()">
+                                <option value="all">Tüm Durumlar</option>
+                                <option value="true">Sadece Aktif</option>
+                                <option value="false">Sadece Pasif</option>
+                            </select>
+                            <select id="customerPageSizeSelect" onchange="onCustomerPageSizeChange()">
+                                <option value="5">5 / sayfa</option>
+                                <option value="10" selected>10 / sayfa</option>
+                                <option value="20">20 / sayfa</option>
+                            </select>
+                            <button onclick="loadCustomers()">Yenile</button>
+                        </div>
+                    </div>
+                    <div id="customerAppError" class="error"></div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Müşteri Adı</th>
+                                    <th>E-posta</th>
+                                    <th>Telefon</th>
+                                    <th>Vergi No</th>
+                                    <th>Adres</th>
+                                    <th>Durum</th>
+                                    <th>İşlem</th>
+                                </tr>
+                            </thead>
+                            <tbody id="customersBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="pagination-bar">
+                        <div id="customerPaginationSummary">Sayfa 1 / 1 — Toplam 0 kayıt</div>
+                        <div class="row">
+                            <button id="customerPrevPageBtn" class="secondary sm" onclick="changeCustomerPage(-1)">Önceki</button>
+                            <button id="customerNextPageBtn" class="secondary sm" onclick="changeCustomerPage(1)">Sonraki</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== TEDARİKÇİLER SEKMESİ ==================== -->
+            <div id="tabSuppliers" class="hidden">
+                <div class="card">
+                    <h2 id="supplierFormTitle">Yeni Tedarikçi Ekle</h2>
+                    <form id="supplierForm" onsubmit="saveSupplier(event)">
+                        <input type="hidden" id="supplierId" />
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="supplierName">Tedarikçi Adı / Ünvanı *</label>
+                                <input id="supplierName" type="text" maxlength="200" required placeholder="Örn: Mega Tedarik Ltd." />
+                            </div>
+                            <div class="field">
+                                <label for="supplierTaxNumber">Vergi Numarası</label>
+                                <input id="supplierTaxNumber" type="text" maxlength="20" placeholder="Örn: 9876543210" />
+                            </div>
+                            <div class="field">
+                                <label for="supplierEmail">E-posta</label>
+                                <input id="supplierEmail" type="email" maxlength="150" placeholder="Örn: tedarik@firma.com" />
+                            </div>
+                            <div class="field">
+                                <label for="supplierPhone">Telefon</label>
+                                <input id="supplierPhone" type="text" maxlength="30" placeholder="Örn: 0232 444 33 22" />
+                            </div>
+                            <div class="field">
+                                <label for="supplierAddress">Adres</label>
+                                <input id="supplierAddress" type="text" maxlength="500" placeholder="Örn: Tire OSB, İzmir" />
+                            </div>
+                            <div class="field checkbox-field">
+                                <input id="supplierIsActive" type="checkbox" checked />
+                                <label for="supplierIsActive">Aktif Tedarikçi</label>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <button type="submit" id="supplierSubmitBtn">Kaydet</button>
+                            <button type="button" id="supplierCancelEditBtn" class="secondary hidden" onclick="resetSupplierForm()">İptal</button>
+                        </div>
+                    </form>
+                    <div id="supplierFormMessage" class="success"></div>
+                    <div id="supplierFormError" class="error"></div>
+                </div>
+
+                <div class="card">
+                    <div class="topbar">
+                        <h2>Tedarikçiler</h2>
+                        <div class="row">
+                            <input id="supplierSearchInput" type="text" placeholder="Ad, vergi no, e-posta, tel..." oninput="onSupplierFilterChange()" />
+                            <select id="supplierFilterStatus" onchange="onSupplierFilterChange()">
+                                <option value="all">Tüm Durumlar</option>
+                                <option value="true">Sadece Aktif</option>
+                                <option value="false">Sadece Pasif</option>
+                            </select>
+                            <select id="supplierPageSizeSelect" onchange="onSupplierPageSizeChange()">
+                                <option value="5">5 / sayfa</option>
+                                <option value="10" selected>10 / sayfa</option>
+                                <option value="20">20 / sayfa</option>
+                            </select>
+                            <button onclick="loadSuppliers()">Yenile</button>
+                        </div>
+                    </div>
+                    <div id="supplierAppError" class="error"></div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Tedarikçi Adı</th>
+                                    <th>Vergi No</th>
+                                    <th>E-posta</th>
+                                    <th>Telefon</th>
+                                    <th>Adres</th>
+                                    <th>Durum</th>
+                                    <th>İşlem</th>
+                                </tr>
+                            </thead>
+                            <tbody id="suppliersBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="pagination-bar">
+                        <div id="supplierPaginationSummary">Sayfa 1 / 1 — Toplam 0 kayıt</div>
+                        <div class="row">
+                            <button id="supplierPrevPageBtn" class="secondary sm" onclick="changeSupplierPage(-1)">Önceki</button>
+                            <button id="supplierNextPageBtn" class="secondary sm" onclick="changeSupplierPage(1)">Sonraki</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== SATIŞ SİPARİŞLERİ SEKMESİ ==================== -->
+            <div id="tabSalesOrders" class="hidden">
+                <div class="card">
+                    <h2>Yeni Satış Siparişi Oluştur</h2>
+                    <form id="salesOrderForm" onsubmit="createSalesOrder(event)">
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="soCustomerSelect">Müşteri *</label>
+                                <select id="soCustomerSelect" required>
+                                    <option value="">Müşteri seçiniz...</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="soOrderNo">Sipariş No (Opsiyonel)</label>
+                                <input id="soOrderNo" type="text" maxlength="30" placeholder="Boş bırakılırsa otomatik üretilir" />
+                            </div>
+                        </div>
+
+                        <div class="order-line-box">
+                            <h3>Sipariş Kalemi Ekle</h3>
+                            <div class="form-grid">
+                                <div class="field">
+                                    <label for="soProductSelect">Ürün</label>
+                                    <select id="soProductSelect" onchange="onSoProductSelectChange()">
+                                        <option value="">Ürün seçiniz...</option>
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label for="soItemQuantity">Miktar</label>
+                                    <input id="soItemQuantity" type="number" min="1" step="1" value="1" />
+                                </div>
+                                <div class="field">
+                                    <label for="soItemUnitPrice">Birim Fiyat (₺)</label>
+                                    <input id="soItemUnitPrice" type="number" min="0" step="1" placeholder="Ürün satış fiyatı" />
+                                </div>
+                                <div class="field checkbox-field">
+                                    <button type="button" class="secondary" onclick="addSalesOrderDraftItem()">Kalem Ekle</button>
+                                </div>
+                            </div>
+
+                            <div class="table-wrap">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Ürün</th>
+                                            <th>Miktar</th>
+                                            <th>Birim Fiyat</th>
+                                            <th>Satır Toplamı</th>
+                                            <th>İşlem</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="soDraftItemsBody">
+                                        <tr><td colspan="5">Henüz kalem eklenmedi.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="stock-summary">
+                            <div>
+                                <div style="font-size: 13px; color: #94a3b8;">Sipariş Genel Toplamı</div>
+                                <div style="font-size: 12px; color: #64748b;">Sipariş taslak ("Draft") olarak kaydedilir; sevk edildiğinde stok düşer</div>
+                            </div>
+                            <div class="stock-value" id="soDraftTotalValue">0 ₺</div>
+                        </div>
+
+                        <div class="row">
+                            <button type="submit" class="success">Siparişi Kaydet</button>
+                            <button type="button" class="secondary" onclick="resetSalesOrderForm()">Formu Temizle</button>
+                        </div>
+                    </form>
+                    <div id="soFormMessage" class="success"></div>
+                    <div id="soFormError" class="error"></div>
+                </div>
+
+                <div class="card">
+                    <div class="topbar">
+                        <h2>Satış Siparişleri</h2>
+                        <div class="row">
+                            <select id="soFilterStatus" onchange="loadSalesOrders()">
+                                <option value="">Tüm Durumlar</option>
+                                <option value="Draft">Draft (Taslak)</option>
+                                <option value="Approved">Approved (Onaylandı)</option>
+                                <option value="Shipped">Shipped (Sevk Edildi)</option>
+                                <option value="Cancelled">Cancelled (İptal)</option>
+                            </select>
+                            <button onclick="loadSalesOrders()">Yenile</button>
+                        </div>
+                    </div>
+                    <div id="soListError" class="error"></div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Sipariş No</th>
+                                    <th>Müşteri</th>
+                                    <th>Tarih</th>
+                                    <th>Toplam Tutar</th>
+                                    <th>Durum</th>
+                                    <th>İşlem</th>
+                                </tr>
+                            </thead>
+                            <tbody id="salesOrdersBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="soDetailCard" class="card hidden">
+                    <div class="topbar">
+                        <h3 id="soDetailTitle">Sipariş Kalemleri</h3>
+                        <button class="secondary sm" onclick="closeSalesOrderDetail()">Kapat</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Ürün</th>
+                                    <th>SKU</th>
+                                    <th>Miktar</th>
+                                    <th>Birim Fiyat</th>
+                                    <th>Satır Toplamı</th>
+                                </tr>
+                            </thead>
+                            <tbody id="soDetailItemsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== SATIN ALMA SİPARİŞLERİ SEKMESİ ==================== -->
+            <div id="tabPurchaseOrders" class="hidden">
+                <div class="card">
+                    <h2>Yeni Satın Alma Siparişi Oluştur</h2>
+                    <form id="purchaseOrderForm" onsubmit="createPurchaseOrder(event)">
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="poSupplierSelect">Tedarikçi *</label>
+                                <select id="poSupplierSelect" class="hidden"></select>
+                                <input id="poSupplierIdInput" type="number" min="1" step="1" required placeholder="Tedarikçi ID (Örn: 1)" />
+                            </div>
+                            <div class="field">
+                                <label for="poOrderNo">Sipariş No (Opsiyonel)</label>
+                                <input id="poOrderNo" type="text" maxlength="30" placeholder="Boş bırakılırsa otomatik üretilir" />
+                            </div>
+                        </div>
+
+                        <div class="order-line-box">
+                            <h3>Sipariş Kalemi Ekle</h3>
+                            <div class="form-grid">
+                                <div class="field">
+                                    <label for="poProductSelect">Ürün</label>
+                                    <select id="poProductSelect" onchange="onPoProductSelectChange()">
+                                        <option value="">Ürün seçiniz...</option>
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label for="poItemQuantity">Miktar</label>
+                                    <input id="poItemQuantity" type="number" min="1" step="1" value="1" />
+                                </div>
+                                <div class="field">
+                                    <label for="poItemUnitPrice">Alış Birim Fiyatı (₺)</label>
+                                    <input id="poItemUnitPrice" type="number" min="0" step="1" placeholder="Ürün alış fiyatı" />
+                                </div>
+                                <div class="field checkbox-field">
+                                    <button type="button" class="secondary" onclick="addPurchaseOrderDraftItem()">Kalem Ekle</button>
+                                </div>
+                            </div>
+
+                            <div class="table-wrap">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Ürün</th>
+                                            <th>Miktar</th>
+                                            <th>Birim Fiyat</th>
+                                            <th>Satır Toplamı</th>
+                                            <th>İşlem</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="poDraftItemsBody">
+                                        <tr><td colspan="5">Henüz kalem eklenmedi.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="stock-summary">
+                            <div>
+                                <div style="font-size: 13px; color: #94a3b8;">Satın Alma Genel Toplamı</div>
+                                <div style="font-size: 12px; color: #64748b;">Mal kabul ("Received") yapıldığında stok otomatik artar</div>
+                            </div>
+                            <div class="stock-value" id="poDraftTotalValue">0 ₺</div>
+                        </div>
+
+                        <div class="row">
+                            <button type="submit" class="success">Satın Alma Siparişini Kaydet</button>
+                            <button type="button" class="secondary" onclick="resetPurchaseOrderForm()">Formu Temizle</button>
+                        </div>
+                    </form>
+                    <div id="poFormMessage" class="success"></div>
+                    <div id="poFormError" class="error"></div>
+                    <div id="poFormWarning" class="warning-box hidden"></div>
+                </div>
+
+                <div class="card">
+                    <div class="topbar">
+                        <h2>Satın Alma Siparişleri</h2>
+                        <div class="row">
+                            <select id="poFilterStatus" onchange="loadPurchaseOrders()">
+                                <option value="">Tüm Durumlar</option>
+                                <option value="Draft">Draft (Taslak)</option>
+                                <option value="Ordered">Ordered (Sipariş Verildi)</option>
+                                <option value="Received">Received (Mal Kabul)</option>
+                                <option value="Cancelled">Cancelled (İptal)</option>
+                            </select>
+                            <button onclick="loadPurchaseOrders()">Yenile</button>
+                        </div>
+                    </div>
+                    <div id="poListError" class="error"></div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Sipariş No</th>
+                                    <th>Tedarikçi</th>
+                                    <th>Tarih</th>
+                                    <th>Toplam Tutar</th>
+                                    <th>Durum</th>
+                                    <th>İşlem</th>
+                                </tr>
+                            </thead>
+                            <tbody id="purchaseOrdersBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="poDetailCard" class="card hidden">
+                    <div class="topbar">
+                        <h3 id="poDetailTitle">Satın Alma Kalemleri</h3>
+                        <button class="secondary sm" onclick="closePurchaseOrderDetail()">Kapat</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Ürün</th>
+                                    <th>SKU</th>
+                                    <th>Miktar</th>
+                                    <th>Birim Fiyat</th>
+                                    <th>Satır Toplamı</th>
+                                </tr>
+                            </thead>
+                            <tbody id="poDetailItemsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = "http://localhost:5210/api";
+
+        // Ürünler State
+        let currentProducts = [];
+        let currentPage = 1;
+        let totalPages = 1;
+        let totalCount = 0;
+
+        // Müşteriler State
+        let currentCustomers = [];
+        let customerCurrentPage = 1;
+        let customerTotalPages = 1;
+        let customerTotalCount = 0;
+
+        // Tedarikçiler State
+        let currentSuppliers = [];
+        let supplierCurrentPage = 1;
+        let supplierTotalPages = 1;
+        let supplierTotalCount = 0;
+
+        // Satış Siparişleri State
+        let salesOrdersCatalogProducts = [];
+        let draftOrderItems = [];
+        let currentSalesOrders = [];
+
+        // Satın Alma Siparişleri State
+        let draftPurchaseItems = [];
+        let currentPurchaseOrders = [];
+
+        function toWholeNumber(val, fallback = 0) {
+            const num = Math.round(Number(val));
+            return Number.isFinite(num) ? num : fallback;
+        }
+
+        function toNullableNumber(val) {
+            if (val === "" || val === null || val === undefined) return null;
+            const num = Number(val);
+            return Number.isFinite(num) ? num : null;
+        }
+
+        function formatMovementType(type) {
+            const map = {
+                PurchaseReceipt: "Mal Kabul (Giriş)",
+                SaleOut: "Satış Çıkışı",
+                Return: "İade Girişi",
+                SaleCancel: "Satış İptali (Giriş)",
+                Adjustment: "Sayım / Düzeltme"
+            };
+            if (!type || !type.trim()) {
+                return "Belirtilmemiş";
+            }
+            return map[type] || type;
+        }
+
+        function formatOrderStatus(status) {
+            const map = {
+                Draft: "Taslak (Draft)",
+                Approved: "Onaylandı (Approved)",
+                Ordered: "Sipariş Verildi (Ordered)",
+                Shipped: "Sevk Edildi (Shipped)",
+                Received: "Mal Kabul Yapıldı (Received)",
+                Cancelled: "İptal (Cancelled)"
+            };
+            return map[status] || status || "-";
+        }
+
+        function getOrderStatusClass(status) {
+            const map = {
+                Draft: "status-draft",
+                Approved: "status-approved",
+                Ordered: "status-ordered",
+                Shipped: "status-shipped",
+                Received: "status-received",
+                Cancelled: "status-cancelled"
+            };
+            return map[status] || "";
+        }
+
+        function formatCurrency(val) {
+            const num = toWholeNumber(val, 0);
+            return `${num.toLocaleString("tr-TR")} ₺`;
+        }
+
+        function renderStockBadges(productOrFlags) {
+            const isCritical = Boolean(productOrFlags?.isCriticalStock ?? productOrFlags?.IsCriticalStock);
+            const isOverstock = Boolean(productOrFlags?.isOverstock ?? productOrFlags?.IsOverstock);
+            const badges = [];
+
+            if (isCritical) {
+                badges.push('<span class="stock-badge badge-critical">KRİTİK STOK</span>');
+            }
+            if (isOverstock) {
+                badges.push('<span class="stock-badge badge-overstock">FAZLA STOK</span>');
+            }
+            if (badges.length === 0) {
+                badges.push('<span class="stock-badge badge-normal">Normal</span>');
+            }
+            return badges.join("");
+        }
+
+        function renderPurchaseOrderWarnings(warnings) {
+            const box = document.getElementById("poFormWarning");
+            if (!box) return;
+
+            if (!Array.isArray(warnings) || warnings.length === 0) {
+                box.classList.add("hidden");
+                box.innerHTML = "";
+                return;
+            }
+
+            const listHtml = warnings.map(w => {
+                const msg = w.message ?? w.Message ?? "Maksimum stok eşiği aşıldı.";
+                return `<li>${msg}</li>`;
+            }).join("");
+
+            box.innerHTML = `<strong>Likidite / Maks. Stok Uyarısı:</strong><ul style="margin:6px 0 0 18px;">${listHtml}</ul>`;
+            box.classList.remove("hidden");
+        }
+
+        function getToken() {
+            return localStorage.getItem("erp_token");
+        }
+
+        function getAuthHeaders(includeJson = false) {
+            const headers = {};
+            const token = getToken();
+            if (includeJson) {
+                headers["Content-Type"] = "application/json";
+            }
+            if (token) {
+                headers["Authorization"] = `Bearer ${token}`;
+            }
+            return headers;
+        }
+
+        function extractValidationError(errData, status) {
+            if (!errData) return `İşlem başarısız (${status}).`;
+            if (errData.message) return errData.message;
+            if (errData.errors) {
+                const messages = Object.values(errData.errors).flat();
+                if (messages.length > 0) return messages.join(" | ");
+            }
+            return errData.title || `İşlem başarısız (${status}).`;
+        }
+
+        function switchTab(tabName) {
+            const tabProducts = document.getElementById("tabProducts");
+            const tabCustomers = document.getElementById("tabCustomers");
+            const tabSuppliers = document.getElementById("tabSuppliers");
+            const tabSalesOrders = document.getElementById("tabSalesOrders");
+            const tabPurchaseOrders = document.getElementById("tabPurchaseOrders");
+
+            const btnProducts = document.getElementById("tabBtnProducts");
+            const btnCustomers = document.getElementById("tabBtnCustomers");
+            const btnSuppliers = document.getElementById("tabBtnSuppliers");
+            const btnSalesOrders = document.getElementById("tabBtnSalesOrders");
+            const btnPurchaseOrders = document.getElementById("tabBtnPurchaseOrders");
+
+            tabProducts.classList.add("hidden");
+            tabCustomers.classList.add("hidden");
+            tabSuppliers.classList.add("hidden");
+            tabSalesOrders.classList.add("hidden");
+            tabPurchaseOrders.classList.add("hidden");
+
+            btnProducts.classList.remove("active");
+            btnCustomers.classList.remove("active");
+            btnSuppliers.classList.remove("active");
+            btnSalesOrders.classList.remove("active");
+            btnPurchaseOrders.classList.remove("active");
+
+            if (tabName === "customers") {
+                tabCustomers.classList.remove("hidden");
+                btnCustomers.classList.add("active");
+                loadCustomers();
+            } else if (tabName === "suppliers") {
+                tabSuppliers.classList.remove("hidden");
+                btnSuppliers.classList.add("active");
+                loadSuppliers();
+            } else if (tabName === "salesOrders") {
+                tabSalesOrders.classList.remove("hidden");
+                btnSalesOrders.classList.add("active");
+                prepareSalesOrderTab();
+            } else if (tabName === "purchaseOrders") {
+                tabPurchaseOrders.classList.remove("hidden");
+                btnPurchaseOrders.classList.add("active");
+                preparePurchaseOrderTab();
+            } else {
+                tabProducts.classList.remove("hidden");
+                btnProducts.classList.add("active");
+            }
+        }
+
+        async function login() {
+            const username = document.getElementById("username").value.trim();
+            const password = document.getElementById("password").value;
+            const errBox = document.getElementById("loginError");
+            errBox.textContent = "";
+
+            try {
+                const res = await fetch(`${API_BASE}/Auth/login`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await res.json();
+                if (!res.ok) {
+                    errBox.textContent = data.message || "Giriş başarısız.";
+                    return;
+                }
+
+                localStorage.setItem("erp_token", data.token || data.Token);
+                localStorage.setItem("erp_user", data.username || data.Username);
+                localStorage.setItem("erp_role", data.role || data.Role);
+                currentPage = 1;
+                customerCurrentPage = 1;
+                supplierCurrentPage = 1;
+                showApp();
+            } catch (err) {
+                errBox.textContent = "API'ye ulaşılamadı. Backend (5210) ve CORS ayarını kontrol et.";
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem("erp_token");
+            localStorage.removeItem("erp_user");
+            localStorage.removeItem("erp_role");
+            document.getElementById("appBox").classList.add("hidden");
+            document.getElementById("loginBox").classList.remove("hidden");
+        }
+
+        async function showApp() {
+            const token = getToken();
+            if (!token) {
+                logout();
+                return;
+            }
+
+            document.getElementById("loginBox").classList.add("hidden");
+            document.getElementById("appBox").classList.remove("hidden");
+            document.getElementById("userInfo").textContent = localStorage.getItem("erp_user") || "Kullanıcı";
+            document.getElementById("roleBadge").textContent = localStorage.getItem("erp_role") || "User";
+
+            onMovementTypeChange();
+            await loadCategories();
+            await Promise.all([
+                loadInventoryAlerts(),
+                loadProducts(),
+                refreshStockSection(),
+                loadCustomers(),
+                loadSuppliers(),
+                loadSalesOrders(),
+                loadPurchaseOrders()
+            ]);
+        }
+
+        // ==================== STOK & LİKİDİTE ÖZETİ ====================
+        async function loadInventoryAlerts() {
+            try {
+                const res = await fetch(`${API_BASE}/InventorySummary/alerts`, {
+                    headers: getAuthHeaders(false)
+                });
+                if (res.status === 401) {
+                    logout();
+                    return;
+                }
+                if (!res.ok) return;
+
+                const data = await res.json();
+                document.getElementById("kpiCriticalCount").textContent = toWholeNumber(data.criticalCount ?? data.CriticalCount, 0);
+                document.getElementById("kpiOverstockCount").textContent = toWholeNumber(data.overstockCount ?? data.OverstockCount, 0);
+                document.getElementById("kpiOpenPurchaseAmount").textContent = formatCurrency(data.openPurchaseAmount ?? data.OpenPurchaseAmount ?? 0);
+            } catch (err) {
+                console.error("Stok uyarı özeti alınamadı:", err);
+            }
+        }
+
+        // ==================== ÜRÜNLER & KATEGORİLER ====================
+        async function loadCategories() {
+            const formSelect = document.getElementById("productCategory");
+            const filterSelect = document.getElementById("filterCategory");
+            const selectedFilter = filterSelect.value;
+
+            try {
+                const res = await fetch(`${API_BASE}/Categories`, {
+                    headers: getAuthHeaders(false)
+                });
+                if (!res.ok) return;
+
+                const categories = await res.json();
+
+                formSelect.innerHTML = '<option value="">Kategori seçiniz...</option>';
+                filterSelect.innerHTML = '<option value="">Tüm Kategoriler</option>';
+
+                categories.forEach(c => {
+                    const id = c.id ?? c.Id;
+                    const name = c.name ?? c.Name;
+
+                    const opt1 = document.createElement("option");
+                    opt1.value = id;
+                    opt1.textContent = name;
+                    formSelect.appendChild(opt1);
+
+                    const opt2 = document.createElement("option");
+                    opt2.value = id;
+                    opt2.textContent = name;
+                    filterSelect.appendChild(opt2);
+                });
+
+                if (selectedFilter) {
+                    filterSelect.value = selectedFilter;
+                }
+            } catch (err) {
+                console.error("Kategoriler yüklenemedi:", err);
+            }
+        }
+
+        function onFilterChange() {
+            currentPage = 1;
+            loadProducts();
+        }
+
+        function onPageSizeChange() {
+            currentPage = 1;
+            loadProducts();
+        }
+
+        function changePage(delta) {
+            const nextPage = currentPage + delta;
+            if (nextPage < 1 || nextPage > totalPages) return;
+            currentPage = nextPage;
+            loadProducts();
+        }
+
+        function updatePaginationUI() {
+            const pageSize = Number(document.getElementById("pageSizeSelect").value) || 10;
+            totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+            if (currentPage > totalPages) {
+                currentPage = totalPages;
+            }
+
+            document.getElementById("paginationSummary").textContent =
+                `Sayfa ${currentPage} / ${totalPages} — Toplam ${totalCount} kayıt`;
+            document.getElementById("prevPageBtn").disabled = currentPage <= 1;
+            document.getElementById("nextPageBtn").disabled = currentPage >= totalPages;
+        }
+
+        async function loadProducts() {
+            const errBox = document.getElementById("appError");
+            const tbody = document.getElementById("productsBody");
+            errBox.textContent = "";
+            tbody.innerHTML = "";
+
+            const search = document.getElementById("searchInput").value.trim();
+            const categoryId = document.getElementById("filterCategory").value;
+            const statusFilter = document.getElementById("filterStatus").value;
+            const stockAlertFilter = document.getElementById("filterStockAlert").value;
+            const pageSize = Number(document.getElementById("pageSizeSelect").value) || 10;
+
+            const params = new URLSearchParams();
+            params.set("PageNumber", String(currentPage));
+            params.set("PageSize", String(pageSize));
+            if (search) params.set("Search", search);
+            if (categoryId) params.set("CategoryId", categoryId);
+
+            try {
+                const res = await fetch(`${API_BASE}/Products?${params.toString()}`, {
+                    headers: getAuthHeaders(false)
+                });
+
+                if (res.status === 401) {
+                    logout();
+                    return;
+                }
+
+                if (!res.ok) {
+                    const errorData = await res.json().catch(() => null);
+                    errBox.textContent = extractValidationError(errorData, res.status);
+                    return;
+                }
+
+                const data = await res.json();
+                let items = data.items || data.Items || [];
+                totalCount = Number(data.totalCount ?? data.TotalCount ?? items.length);
+
+                if (items.length === 0 && currentPage > 1) {
+                    currentPage -= 1;
+                    await loadProducts();
+                    return;
+                }
+
+                if (statusFilter === "active") {
+                    items = items.filter(p => Boolean(p.isActive ?? p.IsActive));
+                } else if (statusFilter === "passive") {
+                    items = items.filter(p => !Boolean(p.isActive ?? p.IsActive));
+                }
+
+                if (stockAlertFilter === "critical") {
+                    items = items.filter(p => Boolean(p.isCriticalStock ?? p.IsCriticalStock));
+                } else if (stockAlertFilter === "overstock") {
+                    items = items.filter(p => Boolean(p.isOverstock ?? p.IsOverstock));
+                }
+
+                currentProducts = items;
+                updatePaginationUI();
+
+                if (items.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="12">Bu filtreye uygun ürün bulunamadı.</td></tr>`;
+                    return;
+                }
+
+                items.forEach(p => {
+                    const id = p.id ?? p.Id;
+                    const sku = p.sku ?? p.Sku ?? "-";
+                    const name = p.name ?? p.Name ?? "-";
+                    const categoryName = p.categoryName ?? p.CategoryName ?? "-";
+                    const purchasePrice = toWholeNumber(p.purchasePrice ?? p.PurchasePrice, 0);
+                    const salePrice = toWholeNumber(p.salePrice ?? p.SalePrice, 0);
+                    const currentStock = toWholeNumber(p.currentStock ?? p.CurrentStock, 0);
+                    const minStockLevel = toWholeNumber(p.minStockLevel ?? p.MinStockLevel, 0);
+                    const rawMax = p.maxStockLevel ?? p.MaxStockLevel;
+                    const maxStockText = rawMax === null || rawMax === undefined ? "-" : toWholeNumber(rawMax, 0);
+                    const unit = p.unit ?? p.Unit ?? "-";
+                    const isActive = Boolean(p.isActive ?? p.IsActive);
+
+                    const statusActionBtn = isActive
+                        ? `<button class="sm danger" onclick="deactivateProduct(${id})">Pasife Çek</button>`
+                        : `<button class="sm success" onclick="activateProduct(${id})">Aktif Yap</button>`;
+
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `
+                        <td>${id}</td>
+                        <td>${sku}</td>
+                        <td>${name}</td>
+                        <td>${categoryName}</td>
+                        <td>${purchasePrice.toLocaleString("tr-TR")} ₺</td>
+                        <td>${salePrice.toLocaleString("tr-TR")} ₺</td>
+                        <td><strong>${currentStock}</strong></td>
+                        <td>${minStockLevel} / ${maxStockText}</td>
+                        <td>${renderStockBadges(p)}</td>
+                        <td>${unit}</td>
+                        <td class="${isActive ? "status-active" : "status-passive"}">${isActive ? "Aktif" : "Pasif"}</td>
+                        <td>
+                            <div class="actions">
+                                <button class="sm" onclick="startEdit(${id})">Düzenle</button>
+                                ${statusActionBtn}
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                errBox.textContent = "Ürünler çekilirken bağlantı hatası oluştu.";
+            }
+        }
+
+        function startEdit(id) {
+            const p = currentProducts.find(item => (item.id ?? item.Id) === id);
+            if (!p) return;
+
+            const rawMax = p.maxStockLevel ?? p.MaxStockLevel;
+
+            document.getElementById("productId").value = p.id ?? p.Id;
+            document.getElementById("productName").value = p.name ?? p.Name ?? "";
+            document.getElementById("productSku").value = p.sku ?? p.Sku ?? "";
+            document.getElementById("productCategory").value = p.categoryId ?? p.CategoryId ?? "";
+            document.getElementById("productUnit").value = p.unit ?? p.Unit ?? "adet";
+            document.getElementById("purchasePrice").value = toWholeNumber(p.purchasePrice ?? p.PurchasePrice, 0);
+            document.getElementById("salePrice").value = toWholeNumber(p.salePrice ?? p.SalePrice, 1);
+            document.getElementById("minStockLevel").value = toWholeNumber(p.minStockLevel ?? p.MinStockLevel, 0);
+            document.getElementById("maxStockLevel").value = rawMax === null || rawMax === undefined ? "" : toWholeNumber(rawMax, 0);
+            document.getElementById("isActive").checked = Boolean(p.isActive ?? p.IsActive);
+
+            document.getElementById("formTitle").textContent = `Ürün Düzenle (#${id})`;
+            document.getElementById("submitBtn").textContent = "Güncelle";
+            document.getElementById("cancelEditBtn").classList.remove("hidden");
+            document.getElementById("formMessage").textContent = "";
+            document.getElementById("formError").textContent = "";
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function resetForm() {
+            document.getElementById("productForm").reset();
+            document.getElementById("productId").value = "";
+            document.getElementById("productUnit").value = "adet";
+            document.getElementById("purchasePrice").value = "0";
+            document.getElementById("salePrice").value = "1";
+            document.getElementById("minStockLevel").value = "0";
+            document.getElementById("maxStockLevel").value = "";
+            document.getElementById("isActive").checked = true;
+
+            document.getElementById("formTitle").textContent = "Yeni Ürün Ekle";
+            document.getElementById("submitBtn").textContent = "Kaydet";
+            document.getElementById("cancelEditBtn").classList.add("hidden");
+        }
+
+        async function saveProduct(event) {
+            event.preventDefault();
+            const msgEl = document.getElementById("formMessage");
+            const errEl = document.getElementById("formError");
+            msgEl.textContent = "";
+            errEl.textContent = "";
+
+            const id = document.getElementById("productId").value;
+            const maxStockVal = toNullableNumber(document.getElementById("maxStockLevel").value);
+
+            const payload = {
+                name: document.getElementById("productName").value.trim(),
+                sku: document.getElementById("productSku").value.trim(),
+                categoryId: Number(document.getElementById("productCategory").value),
+                unit: document.getElementById("productUnit").value.trim(),
+                purchasePrice: toWholeNumber(document.getElementById("purchasePrice").value, 0),
+                salePrice: toWholeNumber(document.getElementById("salePrice").value, 1),
+                minStockLevel: toWholeNumber(document.getElementById("minStockLevel").value, 0),
+                maxStockLevel: maxStockVal === null ? null : toWholeNumber(maxStockVal, 0),
+                isActive: document.getElementById("isActive").checked
+            };
+
+            const isEdit = Boolean(id);
+            const url = isEdit ? `${API_BASE}/Products/${id}` : `${API_BASE}/Products`;
+            const method = isEdit ? "PUT" : "POST";
+
+            try {
+                const res = await fetch(url, {
+                    method,
+                    headers: getAuthHeaders(true),
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.status === 401) {
+                    logout();
+                    return;
+                }
+
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => null);
+                    errEl.textContent = extractValidationError(errData, res.status);
+                    return;
+                }
+
+                resetForm();
+                msgEl.textContent = isEdit ? "Ürün güncellendi." : "Yeni ürün eklendi.";
+                await Promise.all([loadProducts(), loadStockProductOptions(), loadInventoryAlerts()]);
+            } catch (err) {
+                errEl.textContent = "Ürün kaydedilirken bağlantı hatası oluştu.";
+            }
+        }
+
+        async function deactivateProduct(id) {
+            const errBox = document.getElementById("appError");
+            errBox.textContent = "";
+
+            try {
+                const res = await fetch(`${API_BASE}/Products/${id}`, {
+                    method: "DELETE",
+                    headers: getAuthHeaders(false)
+                });
+
+                if (res.status === 401) {
+                    logout();
+                    return;
+                }
+
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => null);
+                    errBox.textContent = extractValidationError(errData, res.status);
+                    return;
+                }
+
+                await Promise.all([loadProducts(), loadInventoryAlerts()]);
+            } catch (err) {
+                errBox.textContent = "Ürün pasife çekilirken hata oluştu.";
+            }
+        }
+
+        async function activateProduct(id) {
+            const p = currentProducts.find(item => (item.id ?? item.Id) === id);
+            if (!p) return;
+
+            const errBox = document.getElementById("appError");
+            errBox.textContent = "";
+
+            const rawMax = p.maxStockLevel ?? p.MaxStockLevel;
+            const payload = {
+                name: p.name ?? p.Name,
+                sku: p.sku ?? p.Sku,
+                categoryId: p.categoryId ?? p.CategoryId,
+                unit: p.unit ?? p.Unit,
+                purchasePrice: toWholeNumber(p.purchasePrice ?? p.PurchasePrice, 0),
+                salePrice: toWholeNumber(p.salePrice ?? p.SalePrice, 1),
+                minStockLevel: toWholeNumber(p.minStockLevel ?? p.MinStockLevel, 0),
+                maxStockLevel: rawMax === null || rawMax === undefined ? null : toWholeNumber(rawMax, 0),
+                isActive: true
+            };
+
+            try {
+                const res = await fetch(`${API_BASE}/Products/${id}`, {
+                    method: "PUT",
+                    headers: getAuthHeaders(true),
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.status === 401) {
+                    logout();
+                    return;
+                }
+
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => null);
+                    errBox.textContent = extractValidationError(errData, res.status);
+                    return;
+                }
+
+                await Promise.all([loadProducts(), loadInventoryAlerts()]);
+            } catch (err) {
+                errBox.textContent = "Ürün aktif yapılırken hata oluştu.";
+            }
+        }
+
+        // ==================== STOK HAREKETLERİ ====================
+        function onMovementTypeChange() {
+            const type = document.getElementById("movementTypeSelect").value;
+            const noteLabel = document.getElementById("movementNoteLabel");
+            const noteInput = document.getElementById("movementNote");
+            const qtyInput = document.getElementById("movementQuantity");
+
+            if (type === "Adjustment") {
+                noteLabel.textContent = "Not (Zorunlu)";
+                noteInput.required = true;
+                noteInput.placeholder = "Örn: Fiziki sayım düzeltmesi (+ / -)";
+                qtyInput.min = "";
+            } else if (type === "Return" || type === "SaleCancel") {
+                noteLabel.textContent = "Not (Zorunlu)";
+                noteInput.required = true;
+                noteInput.placeholder = "Örn: Sipariş/fatura referansı";
+                qtyInput.min = "1";
+            } else {
+                noteLabel.textContent = "Not";
+                noteInput.required = false;
+                noteInput.placeholder = "Örn: Depo mal kabul";
+                qtyInput.min = "1";
+            }
+        }
+
+        async function loadStockProductOptions() {
+            const stockSelect = document.getElementById("stockProductSelect");
+            const previousVal = stockSelect.value;
+
+            try {
+                const res = await fetch(`${API_BASE}/Products?PageNumber=1&PageSize=200`, {
+                    headers: getAuthHeaders(false)
+                });
+                if (!res.ok) return;
+
+                const data = await res.json();
+                const products = data.items || data.Items || (Array.isArray(data) ? data : []);
+
+                stockSelect.innerHTML = '<option value="">Ürün seçiniz...</option>';
+                products.forEach(p => {
+                    const id = p.id ?? p.Id;
+                    const name = p.name ?? p.Name ?? `Ürün #${id}`;
+                    const sku = p.sku ?? p.Sku ?? "";
+                    const opt = document.createElement("option");
+                    opt.value = id;
+                    opt.textContent = sku ? `#${id} - ${name} (${sku})` : `#${id} - ${name}`;
+                    stockSelect.appendChild(opt);
+                });
+
+                if (previousVal && stockSelect.querySelector(`option[value="${previousVal}"]`)) {
+                    stockSelect.value = previousVal;
+                } else if (stockSelect.options.length > 1) {
+                    stockSelect.value = stockSelect.options[1].value;
+                }
+
+                await loadSelectedStockBalance();
+            } catch (err) {
+                console.error("Stok ürün listesi yüklenemedi:", err);
+            }
+        }
+
+        async function loadSelectedStockBalance() {
+            const productId = document.getElementById("stockProductSelect").value;
+            const labelEl = document.getElementById("stockProductLabel");
+            const metaEl = document.getElementById("stockThresholdMeta");
+            const badgeWrapEl = document.getElementById("stockAlertBadgeWrap");
+            const valEl = document.getElementById("stockBalanceValue");
+
+            if (!productId) {
+                labelEl.textContent = "Ürün seçiniz";
+                metaEl.textContent = "Min / Max eşik bilgisi bekleniyor";
+                badgeWrapEl.innerHTML = "";
+                valEl.textContent = "-";
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/StockMovements/stock-balance/${productId}`, {
+                    headers: getAuthHeaders(false)
+                });
+                if (!res.ok) return;
+
+                const data = await res.json();
+                const minVal = data.minStockLevel ?? data.MinStockLevel;
+                const maxVal = data.maxStockLevel ?? data.MaxStockLevel;
+
+                labelEl.textContent = `${data.productName ?? ""} (SKU: ${data.sku ?? "-"})`;
+                metaEl.textContent = `Min: ${minVal ?? "-"} | Max: ${maxVal ?? "-"}`;
+                badgeWrapEl.innerHTML = renderStockBadges(data);
+                valEl.textContent = toWholeNumber(data.currentStock, 0);
+            } catch (err) {
+                console.error("Stok bakiyesi alınamadı:", err);
+            }
+        }
+
+        async function loadStockMovements() {
+            const tbody = document.getElementById("stockMovementsBody");
+            const errEl = document.getElementById("stockError");
+            errEl.textContent = "";
+
+            try {
+                const res = await fetch(`${API_BASE}/StockMovements`, {
+                    headers: getAuthHeaders(false)
+                });
+
+                if (res.status === 401) {
+                    logout();
+                    return;
+                }
+
+                if (!res.ok) {
+                    const errorData = await res.json().catch(() => null);
+                    errEl.textContent = extractValidationError(errorData, res.status);
+                    return;
+                }
+
+                const list = await res.json();
+                if (!Array.isArray(list) || list.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6">Henüz stok hareketi yok.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = list.map(m => `
+                    <tr>
+                        <td>${m.id}</td>
+                        <td>${m.productName} (#${m.productId})</td>
+                        <td>${formatMovementType(m.movementType)}</td>
+                        <td>${toWholeNumber(m.quantity, 0)}</td>
+                        <td>${m.note ?? "-"}</td>
+                        <td>${m.createdAt ? new Date(m.createdAt).toLocaleString("tr-TR") : "-"}</td>
+                    </tr>
+                `).join("");
+            } catch (err) {
+                errEl.textContent = "Stok hareketleri çekilirken hata oluştu.";
+            }
+        }
+
+        async function onStockProductChange() {
+            await loadSelectedStockBalance();
+        }
+
+        async function refreshStockSection() {
+            await Promise.all([loadStockProductOptions(), loadStockMovements()]);
+        }
+
+        async function saveStockMovement(event) {
+            event.preventDefault();
+            const msgEl = document.getElementById("stockMessage");
+            const errEl = document.getElementById("stockError");
+            msgEl.textContent = "";
+            errEl.textContent = "";
+
+            const productId = Number(document.getElementById("stockProductSelect").value);
+            const movementType = document.getElementById("movementTypeSelect").value;
+            const quantity = toWholeNumber(document.getElementById("movementQuantity").value, 0);
+            const note = document.getElementById("movementNote").value.trim();
+
+            if (!productId) {
+                errEl.textContent = "Lütfen bir ürün seçin.";
+                return;
+            }
+            if (movementType !== "Adjustment" && quantity <= 0) {
+                errEl.textContent = "Miktar 0'dan büyük bir tam sayı olmalıdır.";
+                return;
+            }
+            if (movementType === "Adjustment" && quantity === 0) {
+                errEl.textContent = "Sayım düzeltmesinde miktar 0 olamaz.";
+                return;
+            }
+            if ((movementType === "Adjustment" || movementType === "Return" || movementType === "SaleCancel") && !note) {
+                errEl.textContent = "Bu hareket tipi için not/gerekçe zorunludur.";
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/StockMovements`, {
+                    method: "POST",
+                    headers: getAuthHeaders(true),
+                    body: JSON.stringify({ productId, movementType, quantity, note: note || null })
+                });
+
+                if (res.status === 401) {
+                    logout();
+                    return;
+                }
+
+                const data = await res.json().catch(() => null);
+                if (!res.ok) {
+                    errEl.textContent = extractValidationError(data, res.status);
+                    return;
+                }
+
+                document.getElementById("movementQuantity").value = "";
+                document.getElementById("movementNote").value = "";
+                msgEl.textContent = "Stok hareketi kaydedildi ve güncel stok yenilendi.";
+                await Promise.all([
+                    loadSelectedStockBalance(),
+                    loadStockMovements(),
+                    loadProducts(),
+                    loadInventoryAlerts()
+                ]);
+            } catch (err) {
+                errEl.textContent = "Stok hareketi kaydedilirken bağlantı hatası oluştu.";
+            }
+        }
+
+        // ==================== MÜŞTERİLER ====================
+        function onCustomerFilterChange() {
+            customerCurrentPage = 1;
+            loadCustomers();
+        }
+
+        function onCustomerPageSizeChange() {
+            customerCurrentPage = 1;
+            loadCustomers();
+        }
+
+        function changeCustomerPage(delta) {
+            const nextPage = customerCurrentPage + delta;
+            if (nextPage < 1 || nextPage > customerTotalPages) return;
+            customerCurrentPage = nextPage;
+            loadCustomers();
+        }
+
+        function updateCustomerPaginationUI() {
+            const pageSize = Number(document.getElementById("customerPageSizeSelect").value) || 10;
+            customerTotalPages = Math.max(1, Math.ceil(customerTotalCount / pageSize));
+            if (customerCurrentPage > customerTotalPages) {
+                customerCurrentPage = customerTotalPages;
+            }
+
+            document.getElementById("customerPaginationSummary").textContent =
+                `Sayfa ${customerCurrentPage} / ${customerTotalPages} — Toplam ${customerTotalCount} kayıt`;
+            document.getElementById("customerPrevPageBtn").disabled = customerCurrentPage <= 1;
+            document.getElementById("customerNextPageBtn").disabled = customerCurrentPage >= customerTotalPages;
+        }
+
+        async function loadCustomers() {
+            const errBox = document.getElementById("customerAppError");
+            const tbody = document.getElementById("customersBody");
+            errBox.textContent = "";
+            tbody.innerHTML = "";
+
+            const search = document.getElementById("customerSearchInput").value.trim();
+            const statusFilter = document.getElementById("customerFilterStatus").value;
+            const pageSize = Number(document.getElementById("customerPageSizeSelect").value) || 10;
+
+            const params = new URLSearchParams();
+            params.set("PageNumber", String(customerCurrentPage));
+            params.set("PageSize", String(pageSize));
+            if (search) params.set("Search", search);
+            if (statusFilter === "true" || statusFilter === "false") {
+                params.set("IsActive", statusFilter);
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/Customers?${params.toString()}`, {
+                    headers: getAuthHeaders(false)
+                });
+
+                if (res.status === 401) {
+                    logout();
+                    return;
+                }
+
+                if (!res.ok) {
+                    const errorData = await res.json().catch(() => null);
+                    errBox.textContent = extractValidationError(errorData, res.status);
+                    return;
+                }
+
+                const data = await res.json();
+                const items = data.items || data.Items || [];
+                customerTotalCount = Number(data.totalCount ?? data.TotalCount ?? items.length);
+
+                if (items.length === 0 && customerCurrentPage > 1) {
+                    customerCurrentPage -= 1;
+                    await loadCustomers();
+                    return;
+                }
+
+                currentCustomers = items;
+                updateCustomerPaginationUI();
+
+                if (items.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="8">Bu filtreye uygun müşteri bulunamadı.</td></tr>`;
+                    return;
+                }
+
+                items.forEach(c => {
+                    const id = c.id ?? c.Id;
+                    const name = c.name ?? c.Name ?? "-";
+                    const email = c.email ?? c.Email ?? "-";
+                    const phone = c.phone ?? c.Phone ?? "-";
+                    const taxNumber = c.taxNumber ?? c.TaxNumber ?? "-";
+                    const address = c.address ?? c.Address ?? "-";
+                    const isActive = Boolean(c.isActive ?? c.IsActive);
+
+                    const statusActionBtn = isActive
+                        ? `<button class="sm danger" onclick="deactivateCustomer(${id})">Pasife Çek</button>`
+                        : `<button class="sm success" onclick="activateCustomer(${id})">Aktif Yap</button>`;
+
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `
+                        <td>${id}</td>
+                        <td>${name}</td>
+                        <td>${email || "-"}</td>
+                        <td>${phone || "-"}</td>
+                        <td>${taxNumber || "-"}</td>
+                        <td>${address || "-"}</td>
+                        <td class="${isActive ? "status-active" : "status-passive"}">${isActive ? "Aktif" : "Pasif"}</td>
+                        <td>
+                            <div class="actions">
+                                <button class="sm" onclick="startCustomerEdit(${id})">Düzenle</button>
+                                ${statusActionBtn}
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                errBox.textContent = "Müşteriler çekilirken bağlantı hatası oluştu.";
+            }
+        }
+
+        function startCustomerEdit(id) {
+            const c = currentCustomers.find(item => (item.id ?? item.Id) === id);
+            if (!c) return;
+
+            document.getElementById("customerId").value = c.id ?? c.Id;
+            document.getElementById("customerName").value = c.name ?? c.Name ?? "";
+            document.getElementById("customerEmail").value = c.email ?? c.Email ?? "";
+            document.getElementById("customerPhone").value = c.phone ?? c.Phone ?? "";
+            document.getElementById("customerTaxNumber").value = c.taxNumber ?? c.TaxNumber ?? "";
+            document.getElementById("customerAddress").value = c.address ?? c.Address ?? "";
+            document.getElementById("customerIsActive").checked = Boolean(c.isActive ?? c.IsActive);
+
+            document.getElementById("customerFormTitle").textContent = `Müşteri Düzenle (#${id})`;
+            document.getElementById("customerSubmitBtn").textContent = "Güncelle";
+            document.getElementById("customerCancelEditBtn").classList.remove("hidden");
+            document.getElementById("customerFormMessage").textContent = "";
+            document.getElementById("customerFormError").textContent = "";
+        }
+
+        function resetCustomerForm() {
+            document.getElementById("customerForm").reset();
+            document.getElementById("customerId").value = "";
+            document.getElementById("customerIsActive").checked = true;
+
+            document.getElementById("customerFormTitle").textContent = "Yeni Müşteri Ekle";
+            document.getElementById("customerSubmitBtn").textContent = "Kaydet";
+            document.getElementById("customerCancelEditBtn").classList.add("hidden");
+        }
+
+        async function saveCustomer(event) {
+            event.preventDefault();
+            const msgEl = document.getElementById("customerFormMessage");
+            const errEl = document.getElementById("customerFormError");
+            msgEl.textContent = "";
+            errEl.textContent = "";
+
+            const id = document.getElementById("customerId").value;
+            const emailVal = document.getElementById("customerEmail").value.trim();
+            const phoneVal = document.getElementById("customerPhone").value.trim();
+            const taxVal = document.getElementById("customerTaxNumber").value.trim();
+            const addressVal = document.getElementById("customerAddress").value.trim();
+
+            const payload = {
+                name: document.getElementById("customerName").value.trim(),
+                email: emailVal || null,
+                phone: phoneVal || null,
+                taxNumber: taxVal || null,
+                address: addressVal || null,
+                isActive: document.getElementById("customerIsActive").checked
+            };
+
+            const isEdit = Boolean(id);
+            const url = isEdit ? `${API_BASE}/Customers/${id}` : `${API_BASE}/Customers`;
+            const method = isEdit ? "PUT" : "POST";
+
+            try {
+                const res = await fetch(url, {
+                    method,
+                    headers: getAuthHeaders(true),
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.status === 401) {
+                    logout();
+                    return;
+                }
+
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => null);
+                    errEl.textContent = extractValidationError(errData, res.status);
+                    return;
+                }
+
+                resetCustomerForm();
+                msgEl.textContent = isEdit ? "Müşteri güncellendi." : "Yeni müşteri eklendi.";
+                await loadCustomers();
+            } catch (err) {
+                errEl.textContent = "Müşteri kaydedilirken bağlantı hatası oluştu.";
+            }
+        }
+
+        async function deactivateCustomer(id) {
+            const errBox = document.getElementById("customerAppError");
+            errBox.textContent = "";
+
+            try {
+                const res = await fetch(`${API_BASE}/Customers/${id}`, {
+                    method: "DELETE",
+                    headers: getAuthHeaders(false)
+                });
+
+                if (res.status === 401) {
+                    logout();
+                    return;
+                }
+
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => null);
+                    errBox.textContent = extractValidationError(errData, res.status);
+                    return;
+                }
+
+                await loadCustomers();
+            } catch (err) {
+                errBox.textContent = "Müşteri pasife çekilirken hata oluştu.";
+            }
+        }
+
+        async function activateCustomer(id) {
+            const c = currentCustomers.find(item => (item.id ?? item.Id) === id);
+            if (!c) return;
+
+            const errBox = document.getElementById("customerAppError");
+            errBox.textContent = "";
+
+            const payload = {
+                name: c.name ?? c.Name,
+                email: (c.email ?? c.Email) || null,
+                phone: (c.phone ?? c.Phone) || null,
+                taxNumber: (c.taxNumber ?? c.TaxNumber) || null,
+                address: (c.address ?? c.Address) || null,
+                isActive: true
+            };
+
+            try {
+                const res = await fetch(`${API_BASE}/Customers/${id}`, {
+                    method: "PUT",
+                    headers: getAuthHeaders(true),
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.status === 401) {
+                    logout();
+                    return;
+                }
+
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => null);
+                    errBox.textContent = extractValidationError(errData, res.status);
+                    return;
+                }
+
+                await loadCustomers();
+            } catch (err) {
+                errBox.textContent = "Müşteri aktif yapılırken hata oluştu.";
+            }
+        }
+
+        // ==================== TEDARİKÇİLER ====================
+        function onSupplierFilterChange() {
+            supplierCurrentPage = 1;
+            loadSuppliers();
+        }
+
+        function onSupplierPageSizeChange() {
+            supplierCurrentPage = 1;
+            loadSuppliers();
+        }
+
+        function changeSupplierPage(delta) {
+            const nextPage = supplierCurrentPage + delta;
+            if (nextPage < 1 || nextPage > supplierTotalPages) return;
+            supplierCurrentPage = nextPage;
+            loadSuppliers();
+        }
+
+        function updateSupplierPaginationUI() {
+            const pageSize = Number(document.getElementById("supplierPageSizeSelect").value) || 10;
+            supplierTotalPages = Math.max(1, Math.ceil(supplierTotalCount / pageSize));
+            if (supplierCurrentPage > supplierTotalPages) {
+                supplierCurrentPage = supplierTotalPages;
+            }
+
+            document.getElementById("supplierPaginationSummary").textContent =
+                `Sayfa ${supplierCurrentPage} / ${supplierTotalPages} — Toplam ${supplierTotalCount} kayıt`;
+            document.getElementById("supplierPrevPageBtn").disabled = supplierCurrentPage <= 1;
+            document.getElementById("supplierNextPageBtn").disabled = supplierCurrentPage >= supplierTotalPages;
+        }
+
+        async function loadSuppliers() {
+            const errBox = document.getElementById("supplierAppError");
+            const tbody = document.getElementById("suppliersBody");
+            errBox.textContent = "";
+            tbody.innerHTML = "";
+
+            const search = document.getElementById("supplierSearchInput").value.trim();
+            const statusFilter = document.getElementById("supplierFilterStatus").value;
+            const pageSize = Number(document.getElementById("supplierPageSizeSelect").value) || 10;
+
+            const params = new URLSearchParams();
+            params.set("PageNumber", String(supplierCurrentPage));
+            params.set("PageSize", String(pageSize));
+            if (search) params.set("Search", search);
+            if (statusFilter === "true" || statusFilter === "false") {
+                params.set("IsActive", statusFilter);
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/Suppliers?${params.toString()}`, {
+                    headers: getAuthHeaders(false)
+                });
+
+                if (res.status === 401) {
+                    logout();
+                    return;
+                }
+
+                if (!res.ok) {
+                    const errorData = await res.json().catch(() => null);
+                    errBox.textContent = extractValidationError(errorData, res.status);
+                    return;
+                }
+
+                const data = await res.json();
+                const items = data.items || data.Items || [];
+                supplierTotalCount = Number(data.totalCount ?? data.TotalCount ?? items.length);
+
+                if (items.length === 0 && supplierCurrentPage > 1) {
+                    supplierCurrentPage -= 1;
+                    await loadSuppliers();
+                    return;
+                }
+
+                currentSuppliers = items;
+                updateSupplierPaginationUI();
+
+                if (items.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="8">Bu filtreye uygun tedarikçi bulunamadı.</td></tr>`;
+                    return;
+                }
+
+                items.forEach(s => {
+                    const id = s.id ?? s.Id;
+                    const name = s.name ?? s.Name ?? "-";
+                    const taxNumber = s.taxNumber ?? s.TaxNumber ?? "-";
+                    const email = s.email ?? s.Email ?? "-";
+                    const phone = s.phone ?? s.Phone ?? "-";
+                    const address = s.address ?? s.Address ?? "-";
+                    const isActive = Boolean(s.isActive ?? s.IsActive);
+
+                    const statusActionBtn = isActive
+                        ? `<button class="sm danger" onclick="deactivateSupplier(${id})">Pasife Çek</button>`
+                        : `<button class="sm success" onclick="activateSupplier(${id})">Aktif Yap</button>`;
+
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `
+                        <td>${id}</td>
+                        <td>${name}</td>
+                        <td>${taxNumber || "-"}</td>
+                        <td>${email || "-"}</td>
+                        <td>${phone || "-"}</td>
+                        <td>${address || "-"}</td>
+                        <td class="${isActive ? "status-active" : "status-passive"}">${isActive ? "Aktif" : "Pasif"}</td>
+                        <td>
+                            <div class="actions">
+                                <button class="sm" onclick="startSupplierEdit(${id})">Düzenle</button>
+                                ${statusActionBtn}
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                errBox.textContent = "Tedarikçiler çekilirken bağlantı hatası oluştu.";
+            }
+        }
+
+        function startSupplierEdit(id) {
+            const s = currentSuppliers.find(item => (item.id ?? item.Id) === id);
+            if (!s) return;
+
+            document.getElementById("supplierId").value = s.id ?? s.Id;
+            document.getElementById("supplierName").value = s.name ?? s.Name ?? "";
+            document.getElementById("supplierTaxNumber").value = s.taxNumber ?? s.TaxNumber ?? "";
+            document.getElementById("supplierEmail").value = s.email ?? s.Email ?? "";
+            document.getElementById("supplierPhone").value = s.phone ?? s.Phone ?? "";
+            document.getElementById("supplierAddress").value = s.address ?? s.Address ?? "";
+            document.getElementById("supplierIsActive").checked = Boolean(s.isActive ?? s.IsActive);
+
+            document.getElementById("supplierFormTitle").textContent = `Tedarikçi Düzenle (#${id})`;
+            document.getElementById("supplierSubmitBtn").textContent = "Güncelle";
+            document.getElementById("supplierCancelEditBtn").classList.remove("hidden");
+            document.getElementById("supplierFormMessage").textContent = "";
+            document.getElementById("supplierFormError").textContent = "";
+        }
+
+        function resetSupplierForm() {
+            document.getElementById("supplierForm").reset();
+            document.getElementById("supplierId").value = "";
+            document.getElementById("supplierIsActive").checked = true;
+
+            document.getElementById("supplierFormTitle").textContent = "Yeni Tedarikçi Ekle";
+            document.getElementById("supplierSubmitBtn").textContent = "Kaydet";
+            document.getElementById("supplierCancelEditBtn").classList.add("hidden");
+        }
+
+        async function saveSupplier(event) {
+            event.preventDefault();
+            const msgEl = document.getElementById("supplierFormMessage");
+            const errEl = document.getElementById("supplierFormError");
+            msgEl.textContent = "";
+            errEl.textContent = "";
+
+            const id = document.getElementById("supplierId").value;
+            const taxVal = document.getElementById("supplierTaxNumber").value.trim();
+            const emailVal = document.getElementById("supplierEmail").value.trim();
+            const phoneVal = document.getElementById("supplierPhone").value.trim();
+            const addressVal = document.getElementById("supplierAddress").value.trim();
+
+            const payload = {
+                name: document.getElementById("supplierName").value.trim(),
+                taxNumber: taxVal || null,
+                email: emailVal || null,
+                phone: phoneVal || null,
+                address: addressVal || null,
+                isActive: document.getElementById("supplierIsActive").checked
+            };
+
+            const isEdit = Boolean(id);
+            const url = isEdit ? `${API_BASE}/Suppliers/${id}` : `${API_BASE}/Suppliers`;
+            const method = isEdit ? "PUT" : "POST";
+
+            try {
+                const res = await fetch(url, {
+                    method,
+                    headers: getAuthHeaders(true),
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.status === 401) {
+                    logout();
+                    return;
+                }
+
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => null);
+                    errEl.textContent = extractValidationError(errData, res.status);
+                    return;
+                }
+
+                resetSupplierForm();
+                msgEl.textContent = isEdit ? "Tedarikçi güncellendi." : "Yeni tedarikçi eklendi.";
+                await Promise.all([loadSuppliers(), loadPurchaseOrderSuppliersIfAvailable()]);
+            } catch (err) {
+                errEl.textContent = "Tedarikçi kaydedilirken bağlantı hatası oluştu.";
+            }
+        }
+
+        async function deactivateSupplier(id) {
+            const errBox = document.getElementById("supplierAppError");
+            errBox.textContent = "";
+
+            try {
+                const res = await fetch(`${API_BASE}/Suppliers/${id}`, {
+                    method: "DELETE",
+                    headers: getAuthHeaders(false)
+                });
+
+                if (res.status === 401) {
+                    logout();
+                    return;
+                }
+
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => null);
+                    errBox.textContent = extractValidationError(errData, res.status);
+                    return;
+                }
+
+                await Promise.all([loadSuppliers(), loadPurchaseOrderSuppliersIfAvailable()]);
+            } catch (err) {
+                errBox.textContent = "Tedarikçi pasife çekilirken hata oluştu.";
+            }
+        }
+
+        async function activateSupplier(id) {
+            const s = currentSuppliers.find(item => (item.id ?? item.Id) === id);
+            if (!s) return;
+
+            const errBox = document.getElementById("supplierAppError");
+            errBox.textContent = "";
+
+            const payload = {
+                name: s.name ?? s.Name,
+                taxNumber: (s.taxNumber ?? s.TaxNumber) || null,
+                email: (s.email ?? s.Email) || null,
+                phone: (s.phone ?? s.Phone) || null,
+                address: (s.address ?? s.Address) || null,
+                isActive: true
+            };
+
+            try {
+                const res = await fetch(`${API_BASE}/Suppliers/${id}`, {
+                    method: "PUT",
+                    headers: getAuthHeaders(true),
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.status === 401) {
+                    logout();
+                    return;
+                }
+
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => null);
+                    errBox.textContent = extractValidationError(errData, res.status);
+                    return;
+                }
+
+                await Promise.all([loadSuppliers(), loadPurchaseOrderSuppliersIfAvailable()]);
+            } catch (err) {
+                errBox.textContent = "Tedarikçi aktif yapılırken hata oluştu.";
+            }
+        }
+
+        // ==================== SATIŞ SİPARİŞLERİ ====================
+        async function prepareSalesOrderTab() {
+            await Promise.all([
+                loadSalesOrderCustomers(),
+                loadSalesOrderProducts(),
+                loadSalesOrders()
+            ]);
+        }
+
+        async function loadSalesOrderCustomers() {
+            const select = document.getElementById("soCustomerSelect");
+            const prev = select.value;
+            try {
+                const res = await fetch(`${API_BASE}/Customers?PageNumber=1&PageSize=200`, {
+                    headers: getAuthHeaders(false)
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                const list = data.items || data.Items || (Array.isArray(data) ? data : []);
+
+                select.innerHTML = '<option value="">Müşteri seçiniz...</option>';
+                list.forEach(c => {
+                    const id = c.id ?? c.Id;
+                    const name = c.name ?? c.Name ?? `Müşteri #${id}`;
+                    const opt = document.createElement("option");
+                    opt.value = id;
+                    opt.textContent = `#${id} - ${name}`;
+                    select.appendChild(opt);
+                });
+
+                if (prev && select.querySelector(`option[value="${prev}"]`)) {
+                    select.value = prev;
+                }
+            } catch (err) {
+                console.error("Sipariş müşteri listesi alınamadı:", err);
+            }
+        }
+
+        async function loadSalesOrderProducts() {
+            const select = document.getElementById("soProductSelect");
+            try {
+                const res = await fetch(`${API_BASE}/Products?PageNumber=1&PageSize=200`, {
+                    headers: getAuthHeaders(false)
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                const list = data.items || data.Items || (Array.isArray(data) ? data : []);
+                salesOrdersCatalogProducts = list;
+
+                select.innerHTML = '<option value="">Ürün seçiniz...</option>';
+                list.forEach(p => {
+                    const id = p.id ?? p.Id;
+                    const name = p.name ?? p.Name ?? `Ürün #${id}`;
+                    const salePrice = toWholeNumber(p.salePrice ?? p.SalePrice, 0);
+                    const opt = document.createElement("option");
+                    opt.value = id;
+                    opt.textContent = `#${id} - ${name} (${salePrice.toLocaleString("tr-TR")} ₺)`;
+                    select.appendChild(opt);
+                });
+
+                onSoProductSelectChange();
+            } catch (err) {
+                console.error("Sipariş ürün listesi alınamadı:", err);
+            }
+        }
+
+        function onSoProductSelectChange() {
+            const productId = Number(document.getElementById("soProductSelect").value);
+            const priceInput = document.getElementById("soItemUnitPrice");
+            const prod = salesOrdersCatalogProducts.find(p => (p.id ?? p.Id) === productId);
+            if (prod) {
+                priceInput.value = toWholeNumber(prod.salePrice ?? prod.SalePrice, 0);
+            } else {
+                priceInput.value = "";
+            }
+        }
+
+        function addSalesOrderDraftItem() {
+            const errEl = document.getElementById("soFormError");
+            errEl.textContent = "";
+
+            const productId = Number(document.getElementById("soProductSelect").value);
+            const quantity = toWholeNumber(document.getElementById("soItemQuantity").value, 0);
+            const rawPrice = document.getElementById("soItemUnitPrice").value;
+
+            if (!productId) {
+                errEl.textContent = "Kalem eklemek için ürün seçmelisiniz.";
+                return;
+            }
+            if (quantity < 1) {
+                errEl.textContent = "Miktar en az 1 olmalıdır.";
+                return;
+            }
+
+            const prod = salesOrdersCatalogProducts.find(p => (p.id ?? p.Id) === productId);
+            const productName = prod ? (prod.name ?? prod.Name) : `Ürün #${productId}`;
+            const defaultPrice = prod ? toWholeNumber(prod.salePrice ?? prod.SalePrice, 0) : 0;
+            const unitPrice = rawPrice === "" ? defaultPrice : toWholeNumber(rawPrice, 0);
+
+            if (unitPrice <= 0) {
+                errEl.textContent = "Birim fiyat 0'dan büyük olmalıdır.";
+                return;
+            }
+
+            const existing = draftOrderItems.find(i => i.productId === productId && i.unitPrice === unitPrice);
+            if (existing) {
+                existing.quantity += quantity;
+            } else {
+                draftOrderItems.push({
+                    productId,
+                    productName,
+                    quantity,
+                    unitPrice
+                });
+            }
+
+            renderDraftOrderItems();
+        }
+
+        function removeDraftOrderItem(index) {
+            draftOrderItems.splice(index, 1);
+            renderDraftOrderItems();
+        }
+
+        function renderDraftOrderItems() {
+            const tbody = document.getElementById("soDraftItemsBody");
+            const totalEl = document.getElementById("soDraftTotalValue");
+
+            if (draftOrderItems.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5">Henüz kalem eklenmedi.</td></tr>`;
+                totalEl.textContent = formatCurrency(0);
+                return;
+            }
+
+            let grandTotal = 0;
+            tbody.innerHTML = draftOrderItems.map((item, idx) => {
+                const lineTotal = item.quantity * item.unitPrice;
+                grandTotal += lineTotal;
+                return `
+                    <tr>
+                        <td>${item.productName} (#${item.productId})</td>
+                        <td>${item.quantity}</td>
+                        <td>${formatCurrency(item.unitPrice)}</td>
+                        <td>${formatCurrency(lineTotal)}</td>
+                        <td><button type="button" class="sm danger" onclick="removeDraftOrderItem(${idx})">Sil</button></td>
+                    </tr>
+                `;
+            }).join("");
+
+            totalEl.textContent = formatCurrency(grandTotal);
+        }
+
+        function resetSalesOrderForm() {
+            document.getElementById("salesOrderForm").reset();
+            draftOrderItems = [];
+            renderDraftOrderItems();
+            onSoProductSelectChange();
+        }
+
+        async function createSalesOrder(event) {
+            event.preventDefault();
+            const msgEl = document.getElementById("soFormMessage");
+            const errEl = document.getElementById("soFormError");
+            msgEl.textContent = "";
+            errEl.textContent = "";
+
+            const customerId = Number(document.getElementById("soCustomerSelect").value);
+            const orderNoRaw = document.getElementById("soOrderNo").value.trim();
+
+            if (!customerId) {
+                errEl.textContent = "Lütfen bir müşteri seçiniz.";
+                return;
+            }
+            if (draftOrderItems.length === 0) {
+                errEl.textContent = "Siparişe en az bir ürün kalemi eklemelisiniz.";
+                return;
+            }
+
+            const payload = {
+                customerId,
+                orderNo: orderNoRaw || null,
+                items: draftOrderItems.map(i => ({
+                    productId: i.productId,
+                    quantity: i.quantity,
+                    unitPrice: i.unitPrice
+                }))
+            };
+
+            try {
+                const res = await fetch(`${API_BASE}/SalesOrders`, {
+                    method: "POST",
+                    headers: getAuthHeaders(true),
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.status === 401) {
+                    logout();
+                    return;
+                }
+
+                const data = await res.json().catch(() => null);
+                if (!res.ok) {
+                    errEl.textContent = extractValidationError(data, res.status);
+                    return;
+                }
+
+                resetSalesOrderForm();
+                msgEl.textContent = `Satış siparişi oluşturuldu (${data.orderNo || "Taslak"}).`;
+                await loadSalesOrders();
+            } catch (err) {
+                errEl.textContent = "Satış siparişi kaydedilirken bağlantı hatası oluştu.";
+            }
+        }
+
+        async function loadSalesOrders() {
+            const errEl = document.getElementById("soListError");
+            const tbody = document.getElementById("salesOrdersBody");
+            errEl.textContent = "";
+
+            const statusFilter = document.getElementById("soFilterStatus").value;
+            const query = statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : "";
+
+            try {
+                const res = await fetch(`${API_BASE}/SalesOrders${query}`, {
+                    headers: getAuthHeaders(false)
+                });
+
+                if (res.status === 401) {
+                    logout();
+                    return;
+                }
+
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => null);
+                    errEl.textContent = extractValidationError(errData, res.status);
+                    return;
+                }
+
+                const list = await res.json();
+                currentSalesOrders = Array.isArray(list) ? list : [];
+
+                if (currentSalesOrders.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="7">Kayıtlı satış siparişi bulunamadı.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = currentSalesOrders.map(o => {
+                    const id = o.id ?? o.Id;
+                    const orderNo = o.orderNo ?? o.OrderNo ?? "-";
+                    const customerName = o.customerName ?? o.CustomerName ?? `#${o.customerId ?? o.CustomerId}`;
+                    const orderDate = o.orderDate ?? o.OrderDate;
+                    const totalAmount = o.totalAmount ?? o.TotalAmount ?? 0;
+                    const status = o.status ?? o.Status ?? "Draft";
+
+                    const actionButtons = [];
+                    actionButtons.push(`<button class="sm secondary" onclick="openSalesOrderDetail(${id})">Kalemler</button>`);
+
+                    if (status === "Draft") {
+                        actionButtons.push(`<button class="sm" onclick="changeSalesOrderStatus(${id}, 'Approved')">Onayla</button>`);
+                    }
+                    if (status === "Draft" || status === "Approved") {
+                        actionButtons.push(`<button class="sm success" onclick="changeSalesOrderStatus(${id}, 'Shipped')">Sevk Et</button>`);
+                    }
+                    if (status !== "Cancelled") {
+                        actionButtons.push(`<button class="sm danger" onclick="changeSalesOrderStatus(${id}, 'Cancelled')">İptal</button>`);
+                    }
+
+                    return `
+                        <tr>
+                            <td>${id}</td>
+                            <td>${orderNo}</td>
+                            <td>${customerName}</td>
+                            <td>${orderDate ? new Date(orderDate).toLocaleString("tr-TR") : "-"}</td>
+                            <td>${formatCurrency(totalAmount)}</td>
+                            <td class="${getOrderStatusClass(status)}">${formatOrderStatus(status)}</td>
+                            <td><div class="actions">${actionButtons.join("")}</div></td>
+                        </tr>
+                    `;
+                }).join("");
+            } catch (err) {
+                errEl.textContent = "Satış siparişleri çekilirken bağlantı hatası oluştu.";
+            }
+        }
+
+        async function changeSalesOrderStatus(orderId, newStatus) {
+            const errEl = document.getElementById("soListError");
+            errEl.textContent = "";
+
+            try {
+                const res = await fetch(`${API_BASE}/SalesOrders/${orderId}/status`, {
+                    method: "PUT",
+                    headers: getAuthHeaders(true),
+                    body: JSON.stringify({ status: newStatus })
+                });
+
+                if (res.status === 401) {
+                    logout();
+                    return;
+                }
+
+                const data = await res.json().catch(() => null);
+                if (!res.ok) {
+                    errEl.textContent = extractValidationError(data, res.status);
+                    return;
+                }
+
+                await Promise.all([loadSalesOrders(), refreshStockSection(), loadProducts(), loadInventoryAlerts()]);
+            } catch (err) {
+                errEl.textContent = "Sipariş durumu güncellenirken bağlantı hatası oluştu.";
+            }
+        }
+
+        function openSalesOrderDetail(orderId) {
+            const order = currentSalesOrders.find(o => (o.id ?? o.Id) === orderId);
+            if (!order) return;
+
+            const card = document.getElementById("soDetailCard");
+            const titleEl = document.getElementById("soDetailTitle");
+            const tbody = document.getElementById("soDetailItemsBody");
+            const items = order.items || order.Items || [];
+
+            titleEl.textContent = `Sipariş Kalemleri — ${order.orderNo ?? order.OrderNo} (#${orderId})`;
+            if (items.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5">Kalem bulunamadı.</td></tr>`;
+            } else {
+                tbody.innerHTML = items.map(i => `
+                    <tr>
+                        <td>${i.productName ?? i.ProductName ?? "-"} (#${i.productId ?? i.ProductId})</td>
+                        <td>${i.productSku ?? i.ProductSku ?? "-"}</td>
+                        <td>${toWholeNumber(i.quantity ?? i.Quantity, 0)}</td>
+                        <td>${formatCurrency(i.unitPrice ?? i.UnitPrice)}</td>
+                        <td>${formatCurrency(i.lineTotal ?? i.LineTotal)}</td>
+                    </tr>
+                `).join("");
+            }
+
+            card.classList.remove("hidden");
+        }
+
+        function closeSalesOrderDetail() {
+            document.getElementById("soDetailCard").classList.add("hidden");
+        }
+
+        // ==================== SATIN ALMA SİPARİŞLERİ ====================
+        async function preparePurchaseOrderTab() {
+            await Promise.all([
+                loadPurchaseOrderSuppliersIfAvailable(),
+                loadPurchaseOrderProducts(),
+                loadPurchaseOrders()
+            ]);
+        }
+
+        async function loadPurchaseOrderSuppliersIfAvailable() {
+            const select = document.getElementById("poSupplierSelect");
+            const input = document.getElementById("poSupplierIdInput");
+            const prev = select.value || input.value;
+            try {
+                const res = await fetch(`${API_BASE}/Suppliers?PageNumber=1&PageSize=200`, {
+                    headers: getAuthHeaders(false)
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                const list = data.items || data.Items || (Array.isArray(data) ? data : []);
+                if (list.length === 0) return;
+
+                select.innerHTML = '<option value="">Tedarikçi seçiniz...</option>';
+                list.forEach(s => {
+                    const id = s.id ?? s.Id;
+                    const name = s.name ?? s.Name ?? `Tedarikçi #${id}`;
+                    const opt = document.createElement("option");
+                    opt.value = id;
+                    opt.textContent = `#${id} - ${name}`;
+                    select.appendChild(opt);
+                });
+
+                select.classList.remove("hidden");
+                input.classList.add("hidden");
+                input.required = false;
+                select.required = true;
+                select.onchange = () => { input.value = select.value; };
+
+                if (prev && select.querySelector(`option[value="${prev}"]`)) {
+                    select.value = prev;
+                    input.value = prev;
+                }
+            } catch (err) {
+                // Suppliers endpoint yoksa manuel ID girişi devrede kalır
+            }
+        }
+
+        async function loadPurchaseOrderProducts() {
+            const select = document.getElementById("poProductSelect");
+            try {
+                const res = await fetch(`${API_BASE}/Products?PageNumber=1&PageSize=200`, {
+                    headers: getAuthHeaders(false)
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                const list = data.items || data.Items || (Array.isArray(data) ? data : []);
+                salesOrdersCatalogProducts = list;
+
+                select.innerHTML = '<option value="">Ürün seçiniz...</option>';
+                list.forEach(p => {
+                    const id = p.id ?? p.Id;
+                    const name = p.name ?? p.Name ?? `Ürün #${id}`;
+                    const purchasePrice = toWholeNumber(p.purchasePrice ?? p.PurchasePrice, 0);
+                    const opt = document.createElement("option");
+                    opt.value = id;
+                    opt.textContent = `#${id} - ${name} (${purchasePrice.toLocaleString("tr-TR")} ₺)`;
+                    select.appendChild(opt);
+                });
+
+                onPoProductSelectChange();
+            } catch (err) {
+                console.error("Satın alma ürün listesi alınamadı:", err);
+            }
+        }
+
+        function onPoProductSelectChange() {
+            const productId = Number(document.getElementById("poProductSelect").value);
+            const priceInput = document.getElementById("poItemUnitPrice");
+            const prod = salesOrdersCatalogProducts.find(p => (p.id ?? p.Id) === productId);
+            if (prod) {
+                priceInput.value = toWholeNumber(prod.purchasePrice ?? prod.PurchasePrice, 0);
+            } else {
+                priceInput.value = "";
+            }
+        }
+
+        function addPurchaseOrderDraftItem() {
+            const errEl = document.getElementById("poFormError");
+            errEl.textContent = "";
+
+            const productId = Number(document.getElementById("poProductSelect").value);
+            const quantity = toWholeNumber(document.getElementById("poItemQuantity").value, 0);
+            const rawPrice = document.getElementById("poItemUnitPrice").value;
+
+            if (!productId) {
+                errEl.textContent = "Kalem eklemek için ürün seçmelisiniz.";
+                return;
+            }
+            if (quantity < 1) {
+                errEl.textContent = "Miktar en az 1 olmalıdır.";
+                return;
+            }
+
+            const prod = salesOrdersCatalogProducts.find(p => (p.id ?? p.Id) === productId);
+            const productName = prod ? (prod.name ?? prod.Name) : `Ürün #${productId}`;
+            const defaultPrice = prod ? toWholeNumber(prod.purchasePrice ?? prod.PurchasePrice, 0) : 0;
+            const unitPrice = rawPrice === "" ? defaultPrice : toWholeNumber(rawPrice, 0);
+
+            if (unitPrice <= 0) {
+                errEl.textContent = "Alış birim fiyatı 0'dan büyük olmalıdır.";
+                return;
+            }
+
+            const existing = draftPurchaseItems.find(i => i.productId === productId && i.unitPrice === unitPrice);
+            if (existing) {
+                existing.quantity += quantity;
+            } else {
+                draftPurchaseItems.push({
+                    productId,
+                    productName,
+                    quantity,
+                    unitPrice
+                });
+            }
+
+            renderDraftPurchaseItems();
+        }
+
+        function removeDraftPurchaseItem(index) {
+            draftPurchaseItems.splice(index, 1);
+            renderDraftPurchaseItems();
+        }
+
+        function renderDraftPurchaseItems() {
+            const tbody = document.getElementById("poDraftItemsBody");
+            const totalEl = document.getElementById("poDraftTotalValue");
+
+            if (draftPurchaseItems.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5">Henüz kalem eklenmedi.</td></tr>`;
+                totalEl.textContent = formatCurrency(0);
+                return;
+            }
+
+            let grandTotal = 0;
+            tbody.innerHTML = draftPurchaseItems.map((item, idx) => {
+                const lineTotal = item.quantity * item.unitPrice;
+                grandTotal += lineTotal;
+                return `
+                    <tr>
+                        <td>${item.productName} (#${item.productId})</td>
+                        <td>${item.quantity}</td>
+                        <td>${formatCurrency(item.unitPrice)}</td>
+                        <td>${formatCurrency(lineTotal)}</td>
+                        <td><button type="button" class="sm danger" onclick="removeDraftPurchaseItem(${idx})">Sil</button></td>
+                    </tr>
+                `;
+            }).join("");
+
+            totalEl.textContent = formatCurrency(grandTotal);
+        }
+
+        function resetPurchaseOrderForm() {
+            document.getElementById("purchaseOrderForm").reset();
+            draftPurchaseItems = [];
+            renderDraftPurchaseItems();
+            renderPurchaseOrderWarnings([]);
+            onPoProductSelectChange();
+        }
+
+        async function createPurchaseOrder(event) {
+            event.preventDefault();
+            const msgEl = document.getElementById("poFormMessage");
+            const errEl = document.getElementById("poFormError");
+            msgEl.textContent = "";
+            errEl.textContent = "";
+            renderPurchaseOrderWarnings([]);
+
+            const selectEl = document.getElementById("poSupplierSelect");
+            const inputEl = document.getElementById("poSupplierIdInput");
+            const supplierId = Number(!selectEl.classList.contains("hidden") ? selectEl.value : inputEl.value);
+            const orderNoRaw = document.getElementById("poOrderNo").value.trim();
+
+            if (!supplierId || supplierId < 1) {
+                errEl.textContent = "Lütfen geçerli bir tedarikçi seçiniz.";
+                return;
+            }
+            if (draftPurchaseItems.length === 0) {
+                errEl.textContent = "Siparişe en az bir ürün kalemi eklemelisiniz.";
+                return;
+            }
+
+            const payload = {
+                supplierId,
+                orderNo: orderNoRaw || null,
+                items: draftPurchaseItems.map(i => ({
+                    productId: i.productId,
+                    quantity: i.quantity,
+                    unitPrice: i.unitPrice
+                }))
+            };
+
+            try {
+                const res = await fetch(`${API_BASE}/PurchaseOrders`, {
+                    method: "POST",
+                    headers: getAuthHeaders(true),
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.status === 401) {
+                    logout();
+                    return;
+                }
+
+                const data = await res.json().catch(() => null);
+                if (!res.ok) {
+                    errEl.textContent = extractValidationError(data, res.status);
+                    return;
+                }
+
+                const warnings = data?.warnings ?? data?.Warnings ?? [];
+                resetPurchaseOrderForm();
+                renderPurchaseOrderWarnings(warnings);
+                msgEl.textContent = `Satın alma siparişi oluşturuldu (${data.orderNo || "Taslak"}).`;
+                await Promise.all([loadPurchaseOrders(), loadInventoryAlerts()]);
+            } catch (err) {
+                errEl.textContent = "Satın alma siparişi kaydedilirken bağlantı hatası oluştu.";
+            }
+        }
+
+        async function loadPurchaseOrders() {
+            const errEl = document.getElementById("poListError");
+            const tbody = document.getElementById("purchaseOrdersBody");
+            errEl.textContent = "";
+
+            const statusFilter = document.getElementById("poFilterStatus").value;
+            const query = statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : "";
+
+            try {
+                const res = await fetch(`${API_BASE}/PurchaseOrders${query}`, {
+                    headers: getAuthHeaders(false)
+                });
+
+                if (res.status === 401) {
+                    logout();
+                    return;
+                }
+
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => null);
+                    errEl.textContent = extractValidationError(errData, res.status);
+                    return;
+                }
+
+                const list = await res.json();
+                currentPurchaseOrders = Array.isArray(list) ? list : [];
+
+                if (currentPurchaseOrders.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="7">Kayıtlı satın alma siparişi bulunamadı.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = currentPurchaseOrders.map(o => {
+                    const id = o.id ?? o.Id;
+                    const orderNo = o.orderNo ?? o.OrderNo ?? "-";
+                    const supplierName = o.supplierName ?? o.SupplierName ?? `#${o.supplierId ?? o.SupplierId}`;
+                    const orderDate = o.orderDate ?? o.OrderDate;
+                    const totalAmount = o.totalAmount ?? o.TotalAmount ?? 0;
+                    const status = o.status ?? o.Status ?? "Draft";
+
+                    const actionButtons = [];
+                    actionButtons.push(`<button class="sm secondary" onclick="openPurchaseOrderDetail(${id})">Kalemler</button>`);
+
+                    if (status === "Draft") {
+                        actionButtons.push(`<button class="sm" onclick="changePurchaseOrderStatus(${id}, 'Ordered')">Sipariş Ver</button>`);
+                    }
+                    if (status === "Draft" || status === "Ordered") {
+                        actionButtons.push(`<button class="sm success" onclick="changePurchaseOrderStatus(${id}, 'Received')">Mal Kabul</button>`);
+                        actionButtons.push(`<button class="sm danger" onclick="changePurchaseOrderStatus(${id}, 'Cancelled')">İptal</button>`);
+                    }
+
+                    return `
+                        <tr>
+                            <td>${id}</td>
+                            <td>${orderNo}</td>
+                            <td>${supplierName}</td>
+                            <td>${orderDate ? new Date(orderDate).toLocaleString("tr-TR") : "-"}</td>
+                            <td>${formatCurrency(totalAmount)}</td>
+                            <td class="${getOrderStatusClass(status)}">${formatOrderStatus(status)}</td>
+                            <td><div class="actions">${actionButtons.join("")}</div></td>
+                        </tr>
+                    `;
+                }).join("");
+            } catch (err) {
+                errEl.textContent = "Satın alma siparişleri çekilirken bağlantı hatası oluştu.";
+            }
+        }
+
+        async function changePurchaseOrderStatus(orderId, newStatus) {
+            const errEl = document.getElementById("poListError");
+            errEl.textContent = "";
+
+            try {
+                const res = await fetch(`${API_BASE}/PurchaseOrders/${orderId}/status`, {
+                    method: "PUT",
+                    headers: getAuthHeaders(true),
+                    body: JSON.stringify({ status: newStatus })
+                });
+
+                if (res.status === 401) {
+                    logout();
+                    return;
+                }
+
+                const data = await res.json().catch(() => null);
+                if (!res.ok) {
+                    errEl.textContent = extractValidationError(data, res.status);
+                    return;
+                }
+
+                await Promise.all([loadPurchaseOrders(), refreshStockSection(), loadProducts(), loadInventoryAlerts()]);
+            } catch (err) {
+                errEl.textContent = "Satın alma durumu güncellenirken bağlantı hatası oluştu.";
+            }
+        }
+
+        function openPurchaseOrderDetail(orderId) {
+            const order = currentPurchaseOrders.find(o => (o.id ?? o.Id) === orderId);
+            if (!order) return;
+
+            const card = document.getElementById("poDetailCard");
+            const titleEl = document.getElementById("poDetailTitle");
+            const tbody = document.getElementById("poDetailItemsBody");
+            const items = order.items || order.Items || [];
+
+            titleEl.textContent = `Satın Alma Kalemleri — ${order.orderNo ?? order.OrderNo} (#${orderId})`;
+            if (items.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5">Kalem bulunamadı.</td></tr>`;
+            } else {
+                tbody.innerHTML = items.map(i => `
+                    <tr>
+                        <td>${i.productName ?? i.ProductName ?? "-"} (#${i.productId ?? i.ProductId})</td>
+                        <td>${i.productSku ?? i.ProductSku ?? "-"}</td>
+                        <td>${toWholeNumber(i.quantity ?? i.Quantity, 0)}</td>
+                        <td>${formatCurrency(i.unitPrice ?? i.UnitPrice)}</td>
+                        <td>${formatCurrency(i.lineTotal ?? i.LineTotal)}</td>
+                    </tr>
+                `).join("");
+            }
+
+            card.classList.remove("hidden");
+        }
+
+        function closePurchaseOrderDetail() {
+            document.getElementById("poDetailCard").classList.add("hidden");
+        }
+
+        if (getToken()) {
+            showApp();
+        }
+    </script>
+</body>
+</html>
