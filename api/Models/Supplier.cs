@@ -15,6 +15,8 @@ public partial class Supplier
 
     public string? Phone { get; set; }
 
+    public string? Address { get; set; } // Yeni eklediğimiz adres alanı
+
     public bool? IsActive { get; set; }
 
     public DateTime CreatedAt { get; set; }

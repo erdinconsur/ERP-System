@@ -11,7 +11,9 @@ public partial class PurchaseOrder
 
     public int SupplierId { get; set; }
 
-    public string Status { get; set; } = null!;
+    public string Status
+    {
+        get; set; } = null!; 
 
     public decimal TotalAmount { get; set; }
 
@@ -21,9 +23,9 @@ public partial class PurchaseOrder
 
     public DateTime UpdatedAt { get; set; }
 
-    public virtual User CreatedByNavigation { get; set; } = null!;
+    public virtual User? CreatedByNavigation { get; set; }
 
     public virtual ICollection<PurchaseOrderItem> PurchaseOrderItems { get; set; } = new List<PurchaseOrderItem>();
 
-    public virtual Supplier Supplier { get; set; } = null!;
+    public virtual Supplier? Supplier { get; set; }
 }

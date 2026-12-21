@@ -31,6 +31,9 @@ public class Product
     [Column("min_stock_level")]
     public decimal? MinStockLevel { get; set; }
 
+    [Column("max_stock_level")]
+    public decimal? MaxStockLevel { get; set; }
+
     [Column("is_active")]
     public bool? IsActive { get; set; }
 
@@ -40,7 +43,6 @@ public class Product
     [Column("updated_at")]
     public DateTime? UpdatedAt { get; set; }
 
-    // Navigation Properties (İlişkiler)
     public Category? Category { get; set; }
     public ICollection<PurchaseOrderItem> PurchaseOrderItems { get; set; } = new List<PurchaseOrderItem>();
     public ICollection<SalesOrderItem> SalesOrderItems { get; set; } = new List<SalesOrderItem>();

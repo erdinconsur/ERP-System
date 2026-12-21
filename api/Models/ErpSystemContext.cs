@@ -39,8 +39,7 @@ public partial class ErpSystemContext : DbContext
     public virtual DbSet<User> Users { get; set; }
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-#warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
-        => optionsBuilder.UseMySql("server=localhost;port=3308;database=erp_system;uid=root", Microsoft.EntityFrameworkCore.ServerVersion.Parse("10.4.32-mariadb"));
+    => optionsBuilder.UseMySql("Name=DefaultConnection", Microsoft.EntityFrameworkCore.ServerVersion.Parse("10.4.32-mariadb"));
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -368,6 +367,9 @@ public partial class ErpSystemContext : DbContext
 
             entity.ToTable("stock_movements");
 
+            // Description alanını veritabanında aramaması için yok sayıyoruz:
+            entity.Ignore(e => e.Description);
+
             entity.HasIndex(e => e.CreatedBy, "fk_stock_user");
 
             entity.HasIndex(e => e.ProductId, "idx_stock_product");
@@ -440,6 +442,9 @@ public partial class ErpSystemContext : DbContext
             entity.Property(e => e.Phone)
                 .HasMaxLength(30)
                 .HasColumnName("phone");
+            entity.Property(e => e.Address)
+                .HasMaxLength(500)
+                .HasColumnName("address");
             entity.Property(e => e.TaxNumber)
                 .HasMaxLength(20)
                 .HasColumnName("tax_number");

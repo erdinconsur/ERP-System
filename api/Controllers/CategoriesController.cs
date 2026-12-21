@@ -1,6 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using ErpApi.Data;
 using ErpApi.DTOs.Category;
 using ErpApi.Models;
 
@@ -10,9 +9,9 @@ namespace ErpApi.Controllers;
 [ApiController]
 public class CategoriesController : ControllerBase
 {
-    private readonly AppDbContext _context;
+    private readonly ErpSystemContext _context;
 
-    public CategoriesController(AppDbContext context)
+    public CategoriesController(ErpSystemContext context)
     {
         _context = context;
     }
