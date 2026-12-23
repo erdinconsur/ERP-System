@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ErpApi.DTOs.PurchaseOrder;
 using ErpApi.Models;
+using ErpApi.Data;
 
 namespace ErpApi.Controllers;
 
@@ -12,16 +13,30 @@ namespace ErpApi.Controllers;
 [Authorize]
 public class PurchaseOrdersController : ControllerBase
 {
-    private readonly ErpSystemContext _context;
-    private static readonly HashSet<string> AllowedStatuses = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "Draft", "Ordered", "Received", "Cancelled"
-    };
+    private readonly ErpDbContext _context;
 
-    public PurchaseOrdersController(ErpSystemContext context)
+    public PurchaseOrdersController(ErpDbContext context)
     {
         _context = context;
     }
+
+    private static string ToDbStatus(string? status) => (status ?? string.Empty).Trim().ToLowerInvariant() switch
+    {
+        "draft" or "taslak" => "Taslak",
+        "ordered" or "siparisverildi" => "SiparisVerildi",
+        "received" or "teslimalindi" => "TeslimAlindi",
+        "cancelled" or "iptal" => "Iptal",
+        _ => string.Empty
+    };
+
+    private static string ToApiStatus(string? dbStatus) => (dbStatus ?? string.Empty).Trim().ToLowerInvariant() switch
+    {
+        "taslak" => "Draft",
+        "siparisverildi" => "Ordered",
+        "teslimalindi" => "Received",
+        "iptal" => "Cancelled",
+        _ => dbStatus ?? string.Empty
+    };
 
     private async Task<int> ResolveUserIdAsync()
     {
@@ -33,166 +48,90 @@ public class PurchaseOrdersController : ControllerBase
         if (int.TryParse(claimVal, out var userId) && userId > 0)
             return userId;
 
-        var fallbackUser = await _context.Users.OrderBy(u => u.Id).FirstOrDefaultAsync();
+        var fallbackUser = await _context.Kullanicilars.OrderBy(u => u.Id).FirstOrDefaultAsync();
         return fallbackUser?.Id ?? 1;
     }
 
     private IQueryable<PurchaseOrderDto> ProjectOrderQuery()
     {
-        return _context.PurchaseOrders
-            .Include(o => o.Supplier)
-            .Include(o => o.PurchaseOrderItems)
-                .ThenInclude(i => i.Product)
+        return _context.SatinAlmaSiparisleris
+            .Include(o => o.Tedarikci)
+            .Include(o => o.SatinAlmaKalemleris)
+                .ThenInclude(i => i.Urun)
             .Select(o => new PurchaseOrderDto
             {
                 Id = o.Id,
-                OrderNo = o.OrderNo,
-                SupplierId = o.SupplierId,
-                SupplierName = o.Supplier != null ? o.Supplier.Name : string.Empty,
-                Status = o.Status,
-                TotalAmount = o.TotalAmount,
-                CreatedBy = o.CreatedBy,
-                OrderDate = o.OrderDate,
-                UpdatedAt = o.UpdatedAt,
-                Items = o.PurchaseOrderItems.Select(i => new PurchaseOrderItemDto
+                OrderNo = o.SiparisNo,
+                SupplierId = o.TedarikciId,
+                SupplierName = o.Tedarikci != null ? o.Tedarikci.Unvan : string.Empty,
+                Status = ToApiStatus(o.Durum),
+                TotalAmount = o.GenelTutar,
+                CreatedBy = o.OlusturanId,
+                OrderDate = o.SiparisTr,
+                UpdatedAt = o.GuncellemeTr,
+                Items = o.SatinAlmaKalemleris.Select(i => new PurchaseOrderItemDto
                 {
                     Id = i.Id,
-                    ProductId = i.ProductId,
-                    ProductName = i.Product != null ? i.Product.Name : string.Empty,
-                    ProductSku = i.Product != null ? i.Product.Sku : null,
-                    Quantity = i.Quantity,
-                    UnitPrice = i.UnitPrice,
-                    LineTotal = i.LineTotal
+                    ProductId = i.UrunId,
+                    ProductName = i.Urun != null ? i.Urun.Ad : string.Empty,
+                    ProductSku = i.Urun != null ? i.Urun.StokKodu : null,
+                    Quantity = i.Miktar,
+                    UnitPrice = i.BirimFiyat,
+                    LineTotal = i.SatirTutar
                 }).ToList()
             });
     }
 
-    private async Task<List<StockThresholdWarningDto>> EvaluateMaxStockWarningsAsync(
+    private Task<List<StockThresholdWarningDto>> EvaluateMaxStockWarningsAsync(
         IEnumerable<CreatePurchaseOrderItemDto> items,
         int? excludeOrderId = null)
     {
-        var groupedItems = items
-            .GroupBy(i => i.ProductId)
-            .ToDictionary(g => g.Key, g => g.Sum(x => x.Quantity));
-
-        if (groupedItems.Count == 0)
-            return new List<StockThresholdWarningDto>();
-
-        var productIds = groupedItems.Keys.ToList();
-
-        var products = await _context.Products
-            .Where(p => productIds.Contains(p.Id))
-            .ToDictionaryAsync(p => p.Id);
-
-        var movements = await _context.StockMovements
-            .Where(m => productIds.Contains(m.ProductId))
-            .Select(m => new { m.ProductId, m.MovementType, m.Quantity })
-            .ToListAsync();
-
-        var currentStocks = new Dictionary<int, decimal>();
-        foreach (var productId in productIds)
-        {
-            decimal balance = 0m;
-            foreach (var m in movements.Where(x => x.ProductId == productId))
-            {
-                balance += m.MovementType switch
-                {
-                    "PurchaseReceipt" => m.Quantity,
-                    "Return" => m.Quantity,
-                    "SaleCancel" => m.Quantity,
-                    "SaleOut" => -m.Quantity,
-                    "Adjustment" => m.Quantity,
-                    _ => 0m
-                };
-            }
-            currentStocks[productId] = balance;
-        }
-
-        var openOrderedQuery = _context.PurchaseOrderItems
-            .Include(poi => poi.PurchaseOrder)
-            .Where(poi =>
-                productIds.Contains(poi.ProductId) &&
-                poi.PurchaseOrder != null &&
-                poi.PurchaseOrder.Status == "Ordered");
-
-        if (excludeOrderId.HasValue)
-            openOrderedQuery = openOrderedQuery.Where(poi => poi.PurchaseOrderId != excludeOrderId.Value);
-
-        var openOrderedSums = await openOrderedQuery
-            .GroupBy(poi => poi.ProductId)
-            .Select(g => new { ProductId = g.Key, Quantity = g.Sum(x => x.Quantity) })
-            .ToDictionaryAsync(x => x.ProductId, x => x.Quantity);
-
-        var warnings = new List<StockThresholdWarningDto>();
-
-        foreach (var (productId, requestedQty) in groupedItems)
-        {
-            if (!products.TryGetValue(productId, out var product))
-                continue;
-
-            var maxStock = product.MaxStockLevel;
-            if (!maxStock.HasValue || maxStock.Value <= 0m)
-                continue;
-
-            var currentStock = currentStocks.GetValueOrDefault(productId, 0m);
-            var openOrdered = openOrderedSums.GetValueOrDefault(productId, 0m);
-            var projectedStock = currentStock + openOrdered + requestedQty;
-
-            if (projectedStock > maxStock.Value)
-            {
-                warnings.Add(new StockThresholdWarningDto
-                {
-                    ProductId = product.Id,
-                    ProductName = product.Name,
-                    CurrentStock = currentStock,
-                    OpenOrderedQuantity = openOrdered,
-                    RequestedQuantity = requestedQty,
-                    ProjectedStock = projectedStock,
-                    MaxStockLevel = maxStock.Value,
-                    Message = $"{product.Name} için tahmini stok ({projectedStock:0.##}), maksimum stok sınırını ({maxStock.Value:0.##}) aşıyor. Likidite/depo riski oluşabilir."
-                });
-            }
-        }
-
-        return warnings;
+        // Urunler modelinde MaxStockLevel alanı bulunmadığı için şimdilik boş liste döndürülür.
+        return Task.FromResult(new List<StockThresholdWarningDto>());
     }
 
     [HttpGet]
     public async Task<ActionResult<IEnumerable<PurchaseOrderDto>>> GetPurchaseOrders([FromQuery] string? status = null, [FromQuery] int? supplierId = null)
     {
-        var query = _context.PurchaseOrders.AsQueryable();
+        var query = _context.SatinAlmaSiparisleris.AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(status))
-            query = query.Where(o => o.Status == status.Trim());
+        {
+            var dbStatusFilter = ToDbStatus(status);
+            if (string.IsNullOrEmpty(dbStatusFilter))
+                return BadRequest(new { message = "Geçersiz sipariş durumu filtresi. İzin verilenler: Draft, Ordered, Received, Cancelled." });
+
+            query = query.Where(o => o.Durum == dbStatusFilter);
+        }
 
         if (supplierId.HasValue)
-            query = query.Where(o => o.SupplierId == supplierId.Value);
+            query = query.Where(o => o.TedarikciId == supplierId.Value);
 
         var orders = await query
-            .Include(o => o.Supplier)
-            .Include(o => o.PurchaseOrderItems)
-                .ThenInclude(i => i.Product)
+            .Include(o => o.Tedarikci)
+            .Include(o => o.SatinAlmaKalemleris)
+                .ThenInclude(i => i.Urun)
             .OrderByDescending(o => o.Id)
             .Select(o => new PurchaseOrderDto
             {
                 Id = o.Id,
-                OrderNo = o.OrderNo,
-                SupplierId = o.SupplierId,
-                SupplierName = o.Supplier != null ? o.Supplier.Name : string.Empty,
-                Status = o.Status,
-                TotalAmount = o.TotalAmount,
-                CreatedBy = o.CreatedBy,
-                OrderDate = o.OrderDate,
-                UpdatedAt = o.UpdatedAt,
-                Items = o.PurchaseOrderItems.Select(i => new PurchaseOrderItemDto
+                OrderNo = o.SiparisNo,
+                SupplierId = o.TedarikciId,
+                SupplierName = o.Tedarikci != null ? o.Tedarikci.Unvan : string.Empty,
+                Status = ToApiStatus(o.Durum),
+                TotalAmount = o.GenelTutar,
+                CreatedBy = o.OlusturanId,
+                OrderDate = o.SiparisTr,
+                UpdatedAt = o.GuncellemeTr,
+                Items = o.SatinAlmaKalemleris.Select(i => new PurchaseOrderItemDto
                 {
                     Id = i.Id,
-                    ProductId = i.ProductId,
-                    ProductName = i.Product != null ? i.Product.Name : string.Empty,
-                    ProductSku = i.Product != null ? i.Product.Sku : null,
-                    Quantity = i.Quantity,
-                    UnitPrice = i.UnitPrice,
-                    LineTotal = i.LineTotal
+                    ProductId = i.UrunId,
+                    ProductName = i.Urun != null ? i.Urun.Ad : string.Empty,
+                    ProductSku = i.Urun != null ? i.Urun.StokKodu : null,
+                    Quantity = i.Miktar,
+                    UnitPrice = i.BirimFiyat,
+                    LineTotal = i.SatirTutar
                 }).ToList()
             })
             .ToListAsync();
@@ -213,12 +152,12 @@ public class PurchaseOrdersController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<PurchaseOrderDto>> CreatePurchaseOrder(CreatePurchaseOrderDto dto)
     {
-        var supplierExists = await _context.Suppliers.AnyAsync(s => s.Id == dto.SupplierId);
+        var supplierExists = await _context.Tedarikcilers.AnyAsync(s => s.Id == dto.SupplierId);
         if (!supplierExists)
             return BadRequest(new { message = $"{dto.SupplierId} ID'li tedarikçi bulunamadı." });
 
         var productIds = dto.Items.Select(i => i.ProductId).Distinct().ToList();
-        var products = await _context.Products
+        var products = await _context.Urunlers
             .Where(p => productIds.Contains(p.Id))
             .ToDictionaryAsync(p => p.Id);
 
@@ -233,38 +172,37 @@ public class PurchaseOrdersController : ControllerBase
             ? $"PO-{now:yyyyMMdd}-{Random.Shared.Next(1000, 9999)}"
             : dto.OrderNo.Trim();
 
-        var order = new PurchaseOrder
+        var order = new SatinAlmaSiparisleri
         {
-            OrderNo = orderNo,
-            SupplierId = dto.SupplierId,
-            Status = "Draft",
-            CreatedBy = userId,
-            OrderDate = now,
-            UpdatedAt = now
+            SiparisNo = orderNo,
+            TedarikciId = dto.SupplierId,
+            Durum = "Taslak",
+            OlusturanId = userId,
+            SiparisTr = now,
+            GuncellemeTr = now
         };
 
         decimal totalAmount = 0m;
         foreach (var itemDto in dto.Items)
         {
             var product = products[itemDto.ProductId];
-            decimal fallbackPrice = product.PurchasePrice ?? 0m;
-            decimal unitPrice = itemDto.UnitPrice ?? fallbackPrice;
+            decimal unitPrice = itemDto.UnitPrice ?? product.AlisFiyati;
             decimal quantity = itemDto.Quantity;
             decimal lineTotal = quantity * unitPrice;
             totalAmount += lineTotal;
 
-            order.PurchaseOrderItems.Add(new PurchaseOrderItem
+            order.SatinAlmaKalemleris.Add(new SatinAlmaKalemleri
             {
-                ProductId = itemDto.ProductId,
-                Quantity = quantity,
-                UnitPrice = unitPrice,
-                LineTotal = lineTotal
+                UrunId = itemDto.ProductId,
+                Miktar = quantity,
+                BirimFiyat = unitPrice,
+                SatirTutar = lineTotal
             });
         }
 
-        order.TotalAmount = totalAmount;
+        order.GenelTutar = totalAmount;
 
-        _context.PurchaseOrders.Add(order);
+        _context.SatinAlmaSiparisleris.Add(order);
         await _context.SaveChangesAsync();
 
         var created = await ProjectOrderQuery().FirstAsync(o => o.Id == order.Id);
@@ -276,30 +214,29 @@ public class PurchaseOrdersController : ControllerBase
     [HttpPut("{id}/status")]
     public async Task<ActionResult<PurchaseOrderDto>> UpdateStatus(int id, UpdatePurchaseOrderStatusDto dto)
     {
-        if (!AllowedStatuses.Contains(dto.Status.Trim()))
+        var dbTargetStatus = ToDbStatus(dto.Status);
+        if (string.IsNullOrEmpty(dbTargetStatus))
             return BadRequest(new { message = "Geçersiz sipariş durumu. İzin verilenler: Draft, Ordered, Received, Cancelled." });
-
-        var normalizedStatus = AllowedStatuses.First(s => s.Equals(dto.Status.Trim(), StringComparison.OrdinalIgnoreCase));
 
         await using var transaction = await _context.Database.BeginTransactionAsync();
         try
         {
-            var order = await _context.PurchaseOrders
-                .Include(o => o.PurchaseOrderItems)
+            var order = await _context.SatinAlmaSiparisleris
+                .Include(o => o.SatinAlmaKalemleris)
                 .FirstOrDefaultAsync(o => o.Id == id);
 
             if (order == null)
                 return NotFound(new { message = $"{id} ID'li satın alma siparişi bulunamadı." });
 
-            var previousStatus = order.Status;
-            if (string.Equals(previousStatus, normalizedStatus, StringComparison.OrdinalIgnoreCase))
+            var previousStatus = order.Durum;
+            if (string.Equals(previousStatus, dbTargetStatus, StringComparison.OrdinalIgnoreCase))
             {
                 var currentOrder = await ProjectOrderQuery().FirstAsync(o => o.Id == id);
                 return Ok(currentOrder);
             }
 
-            if (string.Equals(previousStatus, "Received", StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(normalizedStatus, "Cancelled", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(previousStatus, "TeslimAlindi", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(dbTargetStatus, "Iptal", StringComparison.OrdinalIgnoreCase))
             {
                 return BadRequest(new { message = "Mal kabulü yapılmış (Received) sipariş doğrudan iptal edilemez; stok düzeltme/iade hareketi kullanın." });
             }
@@ -307,27 +244,28 @@ public class PurchaseOrdersController : ControllerBase
             var userId = await ResolveUserIdAsync();
             var now = DateTime.UtcNow;
 
-            if (!string.Equals(previousStatus, "Received", StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(normalizedStatus, "Received", StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(previousStatus, "TeslimAlindi", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(dbTargetStatus, "TeslimAlindi", StringComparison.OrdinalIgnoreCase))
             {
-                foreach (var item in order.PurchaseOrderItems)
+                foreach (var item in order.SatinAlmaKalemleris)
                 {
-                    _context.StockMovements.Add(new StockMovement
+                    _context.StokHareketleris.Add(new StokHareketleri
                     {
-                        ProductId = item.ProductId,
-                        MovementType = "PurchaseReceipt",
-                        Quantity = item.Quantity,
-                        ReferenceType = "PurchaseOrder",
-                        ReferenceId = order.Id,
-                        Note = $"Satın alma mal kabulü ({order.OrderNo})",
-                        CreatedBy = userId,
-                        CreatedAt = now
+                        UrunId = item.UrunId,
+                        DepoId = 1,
+                        HareketTipi = "AlimGiris",
+                        Miktar = item.Miktar,
+                        ReferansTipi = "SatinAlmaSiparis",
+                        ReferansId = order.Id,
+                        Aciklama = $"Satın alma mal kabulü ({order.SiparisNo})",
+                        OlusturanId = userId,
+                        OlusturmaTr = now
                     });
                 }
             }
 
-            order.Status = normalizedStatus;
-            order.UpdatedAt = now;
+            order.Durum = dbTargetStatus;
+            order.GuncellemeTr = now;
 
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();

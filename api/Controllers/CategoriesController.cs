@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using ErpApi.DTOs.Category;
 using ErpApi.Models;
+using ErpApi.Data;
 
 namespace ErpApi.Controllers;
 
@@ -9,9 +10,9 @@ namespace ErpApi.Controllers;
 [ApiController]
 public class CategoriesController : ControllerBase
 {
-    private readonly ErpSystemContext _context;
+    private readonly ErpDbContext _context;
 
-    public CategoriesController(ErpSystemContext context)
+    public CategoriesController(ErpDbContext context)
     {
         _context = context;
     }
@@ -19,12 +20,13 @@ public class CategoriesController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<CategoryDto>>> GetCategories()
     {
-        var categories = await _context.Categories
+        var categories = await _context.Kategorilers
+            .AsNoTracking()
             .Select(c => new CategoryDto
             {
                 Id = c.Id,
-                Name = c.Name,
-                ProductCount = c.Products.Count
+                Name = c.Ad,
+                ProductCount = c.Urunlers.Count
             })
             .ToListAsync();
 
@@ -34,13 +36,14 @@ public class CategoriesController : ControllerBase
     [HttpGet("{id}")]
     public async Task<ActionResult<CategoryDto>> GetCategory(int id)
     {
-        var category = await _context.Categories
+        var category = await _context.Kategorilers
+            .AsNoTracking()
             .Where(c => c.Id == id)
             .Select(c => new CategoryDto
             {
                 Id = c.Id,
-                Name = c.Name,
-                ProductCount = c.Products.Count
+                Name = c.Ad,
+                ProductCount = c.Urunlers.Count
             })
             .FirstOrDefaultAsync();
 
@@ -53,32 +56,33 @@ public class CategoriesController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<CategoryDto>> CreateCategory(CreateCategoryDto createDto)
     {
-        var category = new Category
+        var category = new Kategoriler
         {
-            Name = createDto.Name
+            Ad = createDto.Name,
+            Tur = "Mamul" // Gerekirse DTO'ya ekleyip dinamik alabilirsin
         };
 
-        _context.Categories.Add(category);
+        _context.Kategorilers.Add(category);
         await _context.SaveChangesAsync();
 
         var createdDto = new CategoryDto
         {
             Id = category.Id,
-            Name = category.Name,
+            Name = category.Ad,
             ProductCount = 0
         };
 
-        return CreatedAtAction(nameof(GetCategory), new { id = category.Id }, createdDto);
+        return CreatedAtAction(nameof(GetCategory), new { id = createdDto.Id }, createdDto);
     }
 
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateCategory(int id, UpdateCategoryDto updateDto)
     {
-        var category = await _context.Categories.FindAsync(id);
+        var category = await _context.Kategorilers.FindAsync(id);
         if (category == null)
             return NotFound(new { message = $"{id} ID'li kategori bulunamadı." });
 
-        category.Name = updateDto.Name;
+        category.Ad = updateDto.Name;
 
         await _context.SaveChangesAsync();
         return NoContent();
@@ -87,19 +91,17 @@ public class CategoriesController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteCategory(int id)
     {
-        var category = await _context.Categories
-            .Include(c => c.Products)
+        var category = await _context.Kategorilers
+            .Include(c => c.Urunlers)
             .FirstOrDefaultAsync(c => c.Id == id);
 
         if (category == null)
             return NotFound(new { message = $"{id} ID'li kategori bulunamadı." });
 
-        if (category.Products.Any())
-        {
+        if (category.Urunlers.Any())
             return BadRequest(new { message = "Bu kategoriye bağlı ürünler olduğu için kategori silinemez!" });
-        }
 
-        _context.Categories.Remove(category);
+        _context.Kategorilers.Remove(category);
         await _context.SaveChangesAsync();
 
         return NoContent();

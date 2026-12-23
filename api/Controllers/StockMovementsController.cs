@@ -11,9 +11,9 @@ namespace ErpApi.Controllers
     [ApiController]
     public class StockMovementsController : ControllerBase
     {
-        private readonly ErpSystemContext _context;
+        private readonly ErpDbContext _context;
 
-        public StockMovementsController(ErpSystemContext context)
+        public StockMovementsController(ErpDbContext context)
         {
             _context = context;
         }
@@ -36,16 +36,16 @@ namespace ErpApi.Controllers
 
         private async Task<decimal> CalculateProductBalanceAsync(int productId)
         {
-            var movements = await _context.StockMovements
-                .Where(sm => sm.ProductId == productId)
+            var movements = await _context.StokHareketleris
+                .Where(sm => sm.UrunId == productId)
                 .ToListAsync();
 
             decimal totalStock = 0m;
 
             foreach (var sm in movements)
             {
-                string type = (sm.MovementType ?? string.Empty).Trim();
-                string refType = (sm.ReferenceType ?? string.Empty).Trim();
+                string type = (sm.HareketTipi ?? string.Empty).Trim();
+                string refType = (sm.ReferansTipi ?? string.Empty).Trim();
 
                 bool isEntry = type.Equals("PurchaseReceipt", StringComparison.OrdinalIgnoreCase) ||
                                type.Equals("Return", StringComparison.OrdinalIgnoreCase) ||
@@ -59,15 +59,15 @@ namespace ErpApi.Controllers
 
                 if (isEntry)
                 {
-                    totalStock += Math.Abs(sm.Quantity);
+                    totalStock += Math.Abs(sm.Miktar);
                 }
                 else if (isExit)
                 {
-                    totalStock -= Math.Abs(sm.Quantity);
+                    totalStock -= Math.Abs(sm.Miktar);
                 }
                 else if (type.Equals("Adjustment", StringComparison.OrdinalIgnoreCase))
                 {
-                    totalStock += sm.Quantity;
+                    totalStock += sm.Miktar;
                 }
             }
 
@@ -78,19 +78,19 @@ namespace ErpApi.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<StockMovementDto>>> GetStockMovements()
         {
-            var movements = await _context.StockMovements
-                .Include(sm => sm.Product)
-                .OrderByDescending(sm => sm.CreatedAt)
+            var movements = await _context.StokHareketleris
+                .Include(sm => sm.Urun)
+                .OrderByDescending(sm => sm.OlusturmaTr)
                 .ThenByDescending(sm => sm.Id)
                 .Select(sm => new StockMovementDto
                 {
-                    Id = sm.Id,
-                    ProductId = sm.ProductId,
-                    ProductName = sm.Product != null ? sm.Product.Name : string.Empty,
-                    Quantity = sm.Quantity,
-                    MovementType = sm.MovementType,
-                    Note = sm.Note,
-                    CreatedAt = sm.CreatedAt
+                    Id = (int)sm.Id,
+                    ProductId = sm.UrunId,
+                    ProductName = sm.Urun != null ? sm.Urun.Ad : string.Empty,
+                    Quantity = sm.Miktar,
+                    MovementType = sm.HareketTipi,
+                    Note = sm.Aciklama,
+                    CreatedAt = sm.OlusturmaTr
                 })
                 .ToListAsync();
 
@@ -101,7 +101,7 @@ namespace ErpApi.Controllers
         [HttpGet("stock-balance/{productId}")]
         public async Task<ActionResult<object>> GetProductStockBalance(int productId)
         {
-            var product = await _context.Products.FindAsync(productId);
+            var product = await _context.Urunlers.FindAsync(productId);
             if (product == null)
             {
                 return NotFound(new { message = "Ürün bulunamadı." });
@@ -112,13 +112,13 @@ namespace ErpApi.Controllers
             return Ok(new
             {
                 productId = product.Id,
-                productName = product.Name,
-                sku = product.Sku,
+                productName = product.Ad,
+                sku = product.StokKodu,
                 currentStock = totalStock,
-                minStockLevel = product.MinStockLevel,
-                maxStockLevel = product.MaxStockLevel,
-                isCriticalStock = product.MinStockLevel.HasValue && totalStock <= product.MinStockLevel.Value,
-                isOverstock = product.MaxStockLevel.HasValue && product.MaxStockLevel.Value > 0m && totalStock > product.MaxStockLevel.Value
+                minStockLevel = product.MinStok,
+                maxStockLevel = (decimal?)null,
+                isCriticalStock = totalStock <= product.MinStok,
+                isOverstock = false
             });
         }
 
@@ -126,7 +126,7 @@ namespace ErpApi.Controllers
         [HttpPost]
         public async Task<ActionResult<StockMovementDto>> CreateStockMovement([FromBody] CreateStockMovementDto createDto)
         {
-            var product = await _context.Products.FindAsync(createDto.ProductId);
+            var product = await _context.Urunlers.FindAsync(createDto.ProductId);
             if (product == null)
             {
                 return BadRequest(new { message = "Belirtilen ID'ye sahip ürün bulunamadı." });
@@ -166,28 +166,29 @@ namespace ErpApi.Controllers
                 }
             }
 
-            var stockMovement = new StockMovement
+            var stockMovement = new StokHareketleri
             {
-                ProductId = createDto.ProductId,
-                Quantity = isExit ? Math.Abs(createDto.Quantity) : createDto.Quantity,
-                MovementType = normalizedType,
-                Note = createDto.Note,
-                CreatedAt = DateTime.UtcNow,
-                CreatedBy = 1
+                UrunId = createDto.ProductId,
+                DepoId = 1,
+                Miktar = isExit ? Math.Abs(createDto.Quantity) : createDto.Quantity,
+                HareketTipi = normalizedType,
+                Aciklama = createDto.Note,
+                OlusturmaTr = DateTime.UtcNow,
+                OlusturanId = 1
             };
 
-            _context.StockMovements.Add(stockMovement);
+            _context.StokHareketleris.Add(stockMovement);
             await _context.SaveChangesAsync();
 
             var movementDto = new StockMovementDto
             {
-                Id = stockMovement.Id,
-                ProductId = stockMovement.ProductId,
-                ProductName = product.Name,
-                Quantity = stockMovement.Quantity,
-                MovementType = stockMovement.MovementType,
-                Note = stockMovement.Note,
-                CreatedAt = stockMovement.CreatedAt
+                Id = (int)stockMovement.Id,
+                ProductId = stockMovement.UrunId,
+                ProductName = product.Ad,
+                Quantity = stockMovement.Miktar,
+                MovementType = stockMovement.HareketTipi,
+                Note = stockMovement.Aciklama,
+                CreatedAt = stockMovement.OlusturmaTr
             };
 
             return CreatedAtAction(nameof(GetStockMovements), new { id = stockMovement.Id }, movementDto);

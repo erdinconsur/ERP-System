@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ErpApi.DTOs.SalesOrder;
 using ErpApi.Models;
+using ErpApi.Data;
 
 namespace ErpApi.Controllers;
 
@@ -12,13 +13,13 @@ namespace ErpApi.Controllers;
 [Authorize]
 public class SalesOrdersController : ControllerBase
 {
-    private readonly ErpSystemContext _context;
+    private readonly ErpDbContext _context;
     private static readonly HashSet<string> AllowedStatuses = new(StringComparer.OrdinalIgnoreCase)
     {
         "Draft", "Approved", "Shipped", "Cancelled"
     };
 
-    public SalesOrdersController(ErpSystemContext context)
+    public SalesOrdersController(ErpDbContext context)
     {
         _context = context;
     }
@@ -33,36 +34,36 @@ public class SalesOrdersController : ControllerBase
         if (int.TryParse(claimVal, out var userId) && userId > 0)
             return userId;
 
-        var fallbackUser = await _context.Users.OrderBy(u => u.Id).FirstOrDefaultAsync();
+        var fallbackUser = await _context.Kullanicilars.OrderBy(u => u.Id).FirstOrDefaultAsync();
         return fallbackUser?.Id ?? 1;
     }
 
     private IQueryable<SalesOrderDto> ProjectOrderQuery()
     {
-        return _context.SalesOrders
-            .Include(o => o.Customer)
-            .Include(o => o.SalesOrderItems)
-                .ThenInclude(i => i.Product)
+        return _context.SatisSiparisleris
+            .Include(o => o.Musteri)
+            .Include(o => o.SatisSiparisKalemleris)
+                .ThenInclude(i => i.Urun)
             .Select(o => new SalesOrderDto
             {
                 Id = o.Id,
-                OrderNo = o.OrderNo,
-                CustomerId = o.CustomerId,
-                CustomerName = o.Customer != null ? o.Customer.Name : string.Empty,
-                Status = o.Status,
-                TotalAmount = o.TotalAmount,
-                CreatedBy = o.CreatedBy,
-                OrderDate = o.OrderDate,
-                UpdatedAt = o.UpdatedAt,
-                Items = o.SalesOrderItems.Select(i => new SalesOrderItemDto
+                OrderNo = o.SiparisNo,
+                CustomerId = o.MusteriId,
+                CustomerName = o.Musteri != null ? o.Musteri.Unvan : string.Empty,
+                Status = o.Durum,
+                TotalAmount = o.GenelTutar,
+                CreatedBy = o.OlusturanId,
+                OrderDate = o.SiparisTr,
+                UpdatedAt = o.GuncellemeTr,
+                Items = o.SatisSiparisKalemleris.Select(i => new SalesOrderItemDto
                 {
                     Id = i.Id,
-                    ProductId = i.ProductId,
-                    ProductName = i.Product != null ? i.Product.Name : string.Empty,
-                    ProductSku = i.Product != null ? i.Product.Sku : null,
-                    Quantity = i.Quantity,
-                    UnitPrice = i.UnitPrice,
-                    LineTotal = i.LineTotal
+                    ProductId = i.UrunId,
+                    ProductName = i.Urun != null ? i.Urun.Ad : string.Empty,
+                    ProductSku = i.Urun != null ? i.Urun.StokKodu : null,
+                    Quantity = (int)i.Miktar,
+                    UnitPrice = i.BirimFiyat,
+                    LineTotal = i.SatirTutar
                 }).ToList()
             });
     }
@@ -70,39 +71,39 @@ public class SalesOrdersController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<SalesOrderDto>>> GetSalesOrders([FromQuery] string? status = null, [FromQuery] int? customerId = null)
     {
-        var query = _context.SalesOrders.AsQueryable();
+        var query = _context.SatisSiparisleris.AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(status))
-            query = query.Where(o => o.Status == status.Trim());
+            query = query.Where(o => o.Durum == status.Trim());
 
         if (customerId.HasValue)
-            query = query.Where(o => o.CustomerId == customerId.Value);
+            query = query.Where(o => o.MusteriId == customerId.Value);
 
         var orders = await query
-            .Include(o => o.Customer)
-            .Include(o => o.SalesOrderItems)
-                .ThenInclude(i => i.Product)
+            .Include(o => o.Musteri)
+            .Include(o => o.SatisSiparisKalemleris)
+                .ThenInclude(i => i.Urun)
             .OrderByDescending(o => o.Id)
             .Select(o => new SalesOrderDto
             {
                 Id = o.Id,
-                OrderNo = o.OrderNo,
-                CustomerId = o.CustomerId,
-                CustomerName = o.Customer != null ? o.Customer.Name : string.Empty,
-                Status = o.Status,
-                TotalAmount = o.TotalAmount,
-                CreatedBy = o.CreatedBy,
-                OrderDate = o.OrderDate,
-                UpdatedAt = o.UpdatedAt,
-                Items = o.SalesOrderItems.Select(i => new SalesOrderItemDto
+                OrderNo = o.SiparisNo,
+                CustomerId = o.MusteriId,
+                CustomerName = o.Musteri != null ? o.Musteri.Unvan : string.Empty,
+                Status = o.Durum,
+                TotalAmount = o.GenelTutar,
+                CreatedBy = o.OlusturanId,
+                OrderDate = o.SiparisTr,
+                UpdatedAt = o.GuncellemeTr,
+                Items = o.SatisSiparisKalemleris.Select(i => new SalesOrderItemDto
                 {
                     Id = i.Id,
-                    ProductId = i.ProductId,
-                    ProductName = i.Product != null ? i.Product.Name : string.Empty,
-                    ProductSku = i.Product != null ? i.Product.Sku : null,
-                    Quantity = i.Quantity,
-                    UnitPrice = i.UnitPrice,
-                    LineTotal = i.LineTotal
+                    ProductId = i.UrunId,
+                    ProductName = i.Urun != null ? i.Urun.Ad : string.Empty,
+                    ProductSku = i.Urun != null ? i.Urun.StokKodu : null,
+                    Quantity = (int)i.Miktar,
+                    UnitPrice = i.BirimFiyat,
+                    LineTotal = i.SatirTutar
                 }).ToList()
             })
             .ToListAsync();
@@ -123,12 +124,12 @@ public class SalesOrdersController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<SalesOrderDto>> CreateSalesOrder(CreateSalesOrderDto dto)
     {
-        var customerExists = await _context.Customers.AnyAsync(c => c.Id == dto.CustomerId);
+        var customerExists = await _context.Musterilers.AnyAsync(c => c.Id == dto.CustomerId);
         if (!customerExists)
             return BadRequest(new { message = $"{dto.CustomerId} ID'li müşteri bulunamadı." });
 
         var productIds = dto.Items.Select(i => i.ProductId).Distinct().ToList();
-        var products = await _context.Products
+        var products = await _context.Urunlers
             .Where(p => productIds.Contains(p.Id))
             .ToDictionaryAsync(p => p.Id);
 
@@ -141,36 +142,36 @@ public class SalesOrdersController : ControllerBase
             ? $"SO-{now:yyyyMMdd}-{Random.Shared.Next(1000, 9999)}"
             : dto.OrderNo.Trim();
 
-        var order = new SalesOrder
+        var order = new SatisSiparisleri
         {
-            OrderNo = orderNo,
-            CustomerId = dto.CustomerId,
-            Status = "Draft",
-            CreatedBy = userId,
-            OrderDate = now,
-            UpdatedAt = now
+            SiparisNo = orderNo,
+            MusteriId = dto.CustomerId,
+            Durum = "Draft",
+            OlusturanId = userId,
+            SiparisTr = now,
+            GuncellemeTr = now
         };
 
         decimal totalAmount = 0m;
         foreach (var itemDto in dto.Items)
         {
             var product = products[itemDto.ProductId];
-            var unitPrice = itemDto.UnitPrice ?? product.SalePrice;
+            var unitPrice = itemDto.UnitPrice ?? product.SatisFiyati;
             var lineTotal = itemDto.Quantity * unitPrice;
             totalAmount += lineTotal;
 
-            order.SalesOrderItems.Add(new SalesOrderItem
+            order.SatisSiparisKalemleris.Add(new SatisSiparisKalemleri
             {
-                ProductId = itemDto.ProductId,
-                Quantity = itemDto.Quantity,
-                UnitPrice = unitPrice,
-                LineTotal = lineTotal
+                UrunId = itemDto.ProductId,
+                Miktar = itemDto.Quantity,
+                BirimFiyat = unitPrice,
+                SatirTutar = lineTotal
             });
         }
 
-        order.TotalAmount = totalAmount;
+        order.GenelTutar = totalAmount;
 
-        _context.SalesOrders.Add(order);
+        _context.SatisSiparisleris.Add(order);
         await _context.SaveChangesAsync();
 
         var created = await ProjectOrderQuery().FirstAsync(o => o.Id == order.Id);
@@ -188,14 +189,14 @@ public class SalesOrdersController : ControllerBase
         await using var transaction = await _context.Database.BeginTransactionAsync();
         try
         {
-            var order = await _context.SalesOrders
-                .Include(o => o.SalesOrderItems)
+            var order = await _context.SatisSiparisleris
+                .Include(o => o.SatisSiparisKalemleris)
                 .FirstOrDefaultAsync(o => o.Id == id);
 
             if (order == null)
                 return NotFound(new { message = $"{id} ID'li satış siparişi bulunamadı." });
 
-            var previousStatus = order.Status;
+            var previousStatus = order.Durum;
             if (string.Equals(previousStatus, normalizedStatus, StringComparison.OrdinalIgnoreCase))
             {
                 var currentOrder = await ProjectOrderQuery().FirstAsync(o => o.Id == id);
@@ -205,47 +206,47 @@ public class SalesOrdersController : ControllerBase
             var userId = await ResolveUserIdAsync();
             var now = DateTime.UtcNow;
 
-            // İlk kez Shipped durumuna geçiyorsa her kalem için SaleOut hareketi aç
             if (!string.Equals(previousStatus, "Shipped", StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(normalizedStatus, "Shipped", StringComparison.OrdinalIgnoreCase))
             {
-                foreach (var item in order.SalesOrderItems)
+                foreach (var item in order.SatisSiparisKalemleris)
                 {
-                    _context.StockMovements.Add(new StockMovement
+                    _context.StokHareketleris.Add(new StokHareketleri
                     {
-                        ProductId = item.ProductId,
-                        MovementType = "SaleOut",
-                        Quantity = item.Quantity,
-                        ReferenceType = "SalesOrder",
-                        ReferenceId = order.Id,
-                        Note = $"Satış siparişi sevkiyatı ({order.OrderNo})",
-                        CreatedBy = userId,
-                        CreatedAt = now
+                        UrunId = item.UrunId,
+                        DepoId = 1,
+                        HareketTipi = "SaleOut",
+                        Miktar = item.Miktar,
+                        ReferansTipi = "SalesOrder",
+                        ReferansId = order.Id,
+                        Aciklama = $"Satış siparişi sevkiyatı ({order.SiparisNo})",
+                        OlusturanId = userId,
+                        OlusturmaTr = now
                     });
                 }
             }
-            // Daha önce Shipped olmuş bir sipariş Cancelled yapılıyorsa SaleCancel ile stoğa geri al
             else if (string.Equals(previousStatus, "Shipped", StringComparison.OrdinalIgnoreCase) &&
                      string.Equals(normalizedStatus, "Cancelled", StringComparison.OrdinalIgnoreCase))
             {
-                foreach (var item in order.SalesOrderItems)
+                foreach (var item in order.SatisSiparisKalemleris)
                 {
-                    _context.StockMovements.Add(new StockMovement
+                    _context.StokHareketleris.Add(new StokHareketleri
                     {
-                        ProductId = item.ProductId,
-                        MovementType = "SaleCancel",
-                        Quantity = item.Quantity,
-                        ReferenceType = "SalesOrder",
-                        ReferenceId = order.Id,
-                        Note = $"Sevk edilmiş satış siparişi iptali ({order.OrderNo})",
-                        CreatedBy = userId,
-                        CreatedAt = now
+                        UrunId = item.UrunId,
+                        DepoId = 1,
+                        HareketTipi = "SaleCancel",
+                        Miktar = item.Miktar,
+                        ReferansTipi = "SalesOrder",
+                        ReferansId = order.Id,
+                        Aciklama = $"Sevk edilmiş satış siparişi iptali ({order.SiparisNo})",
+                        OlusturanId = userId,
+                        OlusturmaTr = now
                     });
                 }
             }
 
-            order.Status = normalizedStatus;
-            order.UpdatedAt = now;
+            order.Durum = normalizedStatus;
+            order.GuncellemeTr = now;
 
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();

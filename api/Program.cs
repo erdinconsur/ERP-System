@@ -1,20 +1,19 @@
-using Microsoft.EntityFrameworkCore;
-using ErpApi.Models;
-using ErpApi.Middleware;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using ErpApi.Data;
+using ErpApi.Middleware;
+using ErpApi.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
     });
 
-// CORS Politikasý (Geliþtirme ortamý için ön yüz isteklerine izin)
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("FrontendPolicy", policy =>
@@ -25,20 +24,22 @@ builder.Services.AddCors(options =>
     });
 });
 
-// MySQL ve Pomelo EF Core entegrasyonu
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("DefaultConnection baðlantý dizesi bulunamadý.");
 
-builder.Services.AddDbContext<ErpSystemContext>(options =>
+builder.Services.AddDbContext<ErpDbContext>(options =>
     options.UseMySql(
         connectionString,
-        ServerVersion.AutoDetect(connectionString)
+        new MariaDbServerVersion(new Version(10, 4, 32))
     ));
 
-// JWT Kimlik Doðrulama Servisleri
+
 var jwtSettings = builder.Configuration.GetSection("JwtSettings");
-var secretKey = jwtSettings["Secret"] ?? throw new InvalidOperationException("JWT Secret bulunamadý.");
-var key = Encoding.ASCII.GetBytes(secretKey);
+var secretKey = jwtSettings["Secret"];
+if (string.IsNullOrWhiteSpace(secretKey) || Encoding.UTF8.GetByteCount(secretKey) < 32)
+    throw new InvalidOperationException("JwtSettings:Secret en az 32 bayt olmalýdýr.");
+
+var key = Encoding.UTF8.GetBytes(secretKey);
 
 builder.Services.AddAuthentication(options =>
 {
@@ -61,7 +62,6 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
-// Swagger / OpenAPI Servisleri
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo { Title = "ERP System API", Version = "v1" });
@@ -86,14 +86,15 @@ builder.Services.AddSwaggerGen(c =>
                     Id = "Bearer"
                 }
             },
-            new string[] {}
+            Array.Empty<string>()
         }
     });
 });
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+app.UseMiddleware<ApiExceptionMiddleware>();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -105,14 +106,11 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-// Global veritabaný / kýsýt hata yönetimi
-app.UseMiddleware<ApiExceptionMiddleware>();
-
-// UseCors, UseAuthentication ve UseAuthorization öncesinde olmalý
 app.UseCors("FrontendPolicy");
 
 app.UseAuthentication();
 app.UseAuthorization();
+
 app.MapGet("/", () => Results.Redirect("/swagger"));
 app.MapControllers();
 

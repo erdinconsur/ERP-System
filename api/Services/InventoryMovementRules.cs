@@ -1,4 +1,5 @@
-﻿using ErpApi.Models;
+﻿using ErpApi.Data;
+using ErpApi.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -10,9 +11,9 @@ namespace ErpApi.Controllers;
 [Authorize]
 public class InventorySummaryController : ControllerBase
 {
-    private readonly ErpSystemContext _context;
+    private readonly ErpDbContext _context;
 
-    public InventorySummaryController(ErpSystemContext context)
+    public InventorySummaryController(ErpDbContext context)
     {
         _context = context;
     }
@@ -20,20 +21,20 @@ public class InventorySummaryController : ControllerBase
     [HttpGet("alerts")]
     public async Task<IActionResult> GetAlerts()
     {
-        var products = await _context.Products.ToListAsync();
-        var movements = await _context.StockMovements
-            .Select(m => new { m.ProductId, m.MovementType, m.Quantity })
+        var products = await _context.Urunlers.ToListAsync();
+        var movements = await _context.StokHareketleris
+            .Select(m => new { m.UrunId, m.HareketTipi, m.Miktar })
             .ToListAsync();
 
         var stockMap = movements
-            .GroupBy(m => m.ProductId)
+            .GroupBy(m => m.UrunId)
             .ToDictionary(
                 g => g.Key,
-                g => g.Sum(m => m.MovementType switch
+                g => g.Sum(m => m.HareketTipi switch
                 {
-                    "PurchaseReceipt" or "Return" or "SaleCancel" => m.Quantity,
-                    "SaleOut" => -m.Quantity,
-                    "Adjustment" => m.Quantity,
+                    "PurchaseReceipt" or "Return" or "SaleCancel" => m.Miktar,
+                    "SaleOut" => -m.Miktar,
+                    "Adjustment" => m.Miktar,
                     _ => 0m
                 }));
 
@@ -43,19 +44,15 @@ public class InventorySummaryController : ControllerBase
         foreach (var p in products)
         {
             var current = stockMap.GetValueOrDefault(p.Id, 0m);
-            if (p.MinStockLevel.HasValue && current <= p.MinStockLevel.Value)
+            if (current <= p.MinStok)
             {
-                criticalItems.Add(new { p.Id, p.Name, p.Sku, currentStock = current, minStockLevel = p.MinStockLevel });
-            }
-            if (p.MaxStockLevel.HasValue && p.MaxStockLevel.Value > 0m && current > p.MaxStockLevel.Value)
-            {
-                overstockItems.Add(new { p.Id, p.Name, p.Sku, currentStock = current, maxStockLevel = p.MaxStockLevel });
+                criticalItems.Add(new { p.Id, Name = p.Ad, Sku = p.StokKodu, currentStock = current, minStockLevel = p.MinStok });
             }
         }
 
-        var openPurchaseAmount = await _context.PurchaseOrders
-            .Where(o => o.Status == "Draft" || o.Status == "Ordered")
-            .SumAsync(o => (decimal?)o.TotalAmount) ?? 0m;
+        var openPurchaseAmount = await _context.SatinAlmaSiparisleris
+            .Where(o => o.Durum == "Draft" || o.Durum == "Ordered")
+            .SumAsync(o => (decimal?)o.GenelTutar) ?? 0m;
 
         return Ok(new
         {

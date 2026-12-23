@@ -5,6 +5,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using ErpApi.Models;
+using ErpApi.Data;
 
 namespace ErpApi.Controllers
 {
@@ -12,10 +13,10 @@ namespace ErpApi.Controllers
     [ApiController]
     public class AuthController : ControllerBase
     {
-        private readonly ErpSystemContext _context;
+        private readonly ErpDbContext _context;
         private readonly IConfiguration _configuration;
 
-        public AuthController(ErpSystemContext context, IConfiguration configuration)
+        public AuthController(ErpDbContext context, IConfiguration configuration)
         {
             _context = context;
             _configuration = configuration;
@@ -26,17 +27,17 @@ namespace ErpApi.Controllers
         public async Task<IActionResult> Login([FromBody] LoginDto loginDto)
         {
             // 1. Kullanıcıyı veritabanında ara (Rol bilgisiyle birlikte)
-            var user = await _context.Users
-                .Include(u => u.Role)
-                .FirstOrDefaultAsync(u => u.Username == loginDto.Username);
+            var user = await _context.Kullanicilars
+                .Include(u => u.Rol)
+                .FirstOrDefaultAsync(u => u.KullaniciAdi == loginDto.Username);
 
-            if (user == null || user.IsActive == false)
+            if (user == null || user.AktifMi == false)
             {
                 return Unauthorized(new { message = "Geçersiz kullanıcı adı veya şifre." });
             }
 
-            // 2. Şifre kontrolü 
-            if (user.PasswordHash != loginDto.Password)
+            // 2. Şifre kontrolü
+            if (user.SifreOzeti != loginDto.Password)
             {
                 return Unauthorized(new { message = "Geçersiz kullanıcı adı veya şifre." });
             }
@@ -50,14 +51,15 @@ namespace ErpApi.Controllers
             }
 
             var key = Encoding.ASCII.GetBytes(jwtSecret);
+            var roleName = user.Rol?.Ad ?? "Satis";
 
             var tokenDescriptor = new SecurityTokenDescriptor
             {
                 Subject = new ClaimsIdentity(new[]
                 {
                     new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                    new Claim(ClaimTypes.Name, user.Username),
-                    new Claim(ClaimTypes.Role, user.Role?.Name ?? "Satis") // Güncellendi: Varsayılan rol "Satis" yapıldı
+                    new Claim(ClaimTypes.Name, user.KullaniciAdi),
+                    new Claim(ClaimTypes.Role, roleName)
                 }),
                 Expires = DateTime.UtcNow.AddMinutes(double.Parse(_configuration["JwtSettings:ExpireMinutes"] ?? "60")),
                 Issuer = _configuration["JwtSettings:Issuer"],
@@ -72,8 +74,8 @@ namespace ErpApi.Controllers
             return Ok(new
             {
                 Token = tokenString,
-                Username = user.Username,
-                Role = user.Role?.Name ?? "Satis", // Güncellendi: Varsayılan rol "Satis" yapıldı
+                Username = user.KullaniciAdi,
+                Role = roleName,
                 Message = "Giriş başarılı."
             });
         }

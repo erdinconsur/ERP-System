@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ErpApi.DTOs.Supplier;
 using ErpApi.Models;
+using ErpApi.Data;
 
 namespace ErpApi.Controllers;
 
@@ -11,23 +12,23 @@ namespace ErpApi.Controllers;
 [Authorize]
 public class SuppliersController : ControllerBase
 {
-    private readonly ErpSystemContext _context;
+    private readonly ErpDbContext _context;
 
-    public SuppliersController(ErpSystemContext context)
+    public SuppliersController(ErpDbContext context)
     {
         _context = context;
     }
 
-    private static SupplierDto MapToDto(Supplier s) => new()
+    private static SupplierDto MapToDto(Tedarikciler s) => new()
     {
         Id = s.Id,
-        Name = s.Name,
-        TaxNumber = s.TaxNumber,
-        Email = s.Email,
-        Phone = s.Phone,
-        Address = s.Address,
-        IsActive = s.IsActive ?? true,
-        CreatedAt = s.CreatedAt
+        Name = s.Unvan,
+        TaxNumber = s.VergiNo,
+        Email = s.Eposta,
+        Phone = s.Telefon,
+        Address = s.Adres,
+        IsActive = s.AktifMi ?? true,
+        CreatedAt = s.OlusturmaTr
     };
 
     [HttpGet]
@@ -41,21 +42,21 @@ public class SuppliersController : ControllerBase
         if (pageSize < 1) pageSize = 10;
         if (pageSize > 200) pageSize = 200;
 
-        var query = _context.Suppliers.AsQueryable();
+        var query = _context.Tedarikcilers.AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = search.Trim().ToLower();
             query = query.Where(s =>
-                s.Name.ToLower().Contains(term) ||
-                (s.TaxNumber != null && s.TaxNumber.ToLower().Contains(term)) ||
-                (s.Email != null && s.Email.ToLower().Contains(term)) ||
-                (s.Phone != null && s.Phone.ToLower().Contains(term)));
+                s.Unvan.ToLower().Contains(term) ||
+                (s.VergiNo != null && s.VergiNo.ToLower().Contains(term)) ||
+                (s.Eposta != null && s.Eposta.ToLower().Contains(term)) ||
+                (s.Telefon != null && s.Telefon.ToLower().Contains(term)));
         }
 
         if (isActive.HasValue)
         {
-            query = query.Where(s => (s.IsActive ?? true) == isActive.Value);
+            query = query.Where(s => (s.AktifMi ?? true) == isActive.Value);
         }
 
         var totalCount = await query.CountAsync();
@@ -67,13 +68,13 @@ public class SuppliersController : ControllerBase
             .Select(s => new SupplierDto
             {
                 Id = s.Id,
-                Name = s.Name,
-                TaxNumber = s.TaxNumber,
-                Email = s.Email,
-                Phone = s.Phone,
-                Address = s.Address,
-                IsActive = s.IsActive ?? true,
-                CreatedAt = s.CreatedAt
+                Name = s.Unvan,
+                TaxNumber = s.VergiNo,
+                Email = s.Eposta,
+                Phone = s.Telefon,
+                Address = s.Adres,
+                IsActive = s.AktifMi ?? true,
+                CreatedAt = s.OlusturmaTr
             })
             .ToListAsync();
 
@@ -89,7 +90,7 @@ public class SuppliersController : ControllerBase
     [HttpGet("{id}")]
     public async Task<ActionResult<SupplierDto>> GetSupplier(int id)
     {
-        var supplier = await _context.Suppliers.FindAsync(id);
+        var supplier = await _context.Tedarikcilers.FindAsync(id);
         if (supplier == null)
             return NotFound(new { message = $"{id} ID'li tedarikçi bulunamadı." });
 
@@ -99,18 +100,18 @@ public class SuppliersController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<SupplierDto>> CreateSupplier(CreateSupplierDto dto)
     {
-        var supplier = new Supplier
+        var supplier = new Tedarikciler
         {
-            Name = dto.Name.Trim(),
-            TaxNumber = string.IsNullOrWhiteSpace(dto.TaxNumber) ? null : dto.TaxNumber.Trim(),
-            Email = string.IsNullOrWhiteSpace(dto.Email) ? null : dto.Email.Trim(),
-            Phone = string.IsNullOrWhiteSpace(dto.Phone) ? null : dto.Phone.Trim(),
-            Address = string.IsNullOrWhiteSpace(dto.Address) ? null : dto.Address.Trim(),
-            IsActive = dto.IsActive,
-            CreatedAt = DateTime.UtcNow
+            Unvan = dto.Name.Trim(),
+            VergiNo = string.IsNullOrWhiteSpace(dto.TaxNumber) ? null : dto.TaxNumber.Trim(),
+            Eposta = string.IsNullOrWhiteSpace(dto.Email) ? null : dto.Email.Trim(),
+            Telefon = string.IsNullOrWhiteSpace(dto.Phone) ? null : dto.Phone.Trim(),
+            Adres = string.IsNullOrWhiteSpace(dto.Address) ? null : dto.Address.Trim(),
+            AktifMi = dto.IsActive,
+            OlusturmaTr = DateTime.UtcNow
         };
 
-        _context.Suppliers.Add(supplier);
+        _context.Tedarikcilers.Add(supplier);
         await _context.SaveChangesAsync();
 
         return CreatedAtAction(nameof(GetSupplier), new { id = supplier.Id }, MapToDto(supplier));
@@ -119,16 +120,16 @@ public class SuppliersController : ControllerBase
     [HttpPut("{id}")]
     public async Task<ActionResult<SupplierDto>> UpdateSupplier(int id, UpdateSupplierDto dto)
     {
-        var supplier = await _context.Suppliers.FindAsync(id);
+        var supplier = await _context.Tedarikcilers.FindAsync(id);
         if (supplier == null)
             return NotFound(new { message = $"{id} ID'li tedarikçi bulunamadı." });
 
-        supplier.Name = dto.Name.Trim();
-        supplier.TaxNumber = string.IsNullOrWhiteSpace(dto.TaxNumber) ? null : dto.TaxNumber.Trim();
-        supplier.Email = string.IsNullOrWhiteSpace(dto.Email) ? null : dto.Email.Trim();
-        supplier.Phone = string.IsNullOrWhiteSpace(dto.Phone) ? null : dto.Phone.Trim();
-        supplier.Address = string.IsNullOrWhiteSpace(dto.Address) ? null : dto.Address.Trim();
-        supplier.IsActive = dto.IsActive;
+        supplier.Unvan = dto.Name.Trim();
+        supplier.VergiNo = string.IsNullOrWhiteSpace(dto.TaxNumber) ? null : dto.TaxNumber.Trim();
+        supplier.Eposta = string.IsNullOrWhiteSpace(dto.Email) ? null : dto.Email.Trim();
+        supplier.Telefon = string.IsNullOrWhiteSpace(dto.Phone) ? null : dto.Phone.Trim();
+        supplier.Adres = string.IsNullOrWhiteSpace(dto.Address) ? null : dto.Address.Trim();
+        supplier.AktifMi = dto.IsActive;
 
         await _context.SaveChangesAsync();
 
@@ -138,11 +139,11 @@ public class SuppliersController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeactivateSupplier(int id)
     {
-        var supplier = await _context.Suppliers.FindAsync(id);
+        var supplier = await _context.Tedarikcilers.FindAsync(id);
         if (supplier == null)
             return NotFound(new { message = $"{id} ID'li tedarikçi bulunamadı." });
 
-        supplier.IsActive = false;
+        supplier.AktifMi = false;
         await _context.SaveChangesAsync();
 
         return NoContent();
